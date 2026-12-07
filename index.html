@@ -4,12 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Learning Star Map</title>
+<meta name="claude:search" content="A personal learning map drawn as a night sky over a salt marsh, where each study topic is a star you light once it clicks. It suggests three next picks, shows a staged route from foundations to physics-informed AI, and brings lit stars back for quick revisits, keeps your notes and code folder links for each topic, and has a calendar of what you did each day and which topics come back when. Works like a skill tree or knowledge map, with no deadlines or streaks.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Sora:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
 /* VOICE everyday, personal learning with no pressure
    IDEA a night sky over a salt marsh: every topic is a star you light when it clicks
-   PICTURE full-width sky of six constellations, lit stars glowing like fireflies, marsh grass below
+   PICTURE full-width sky of nine constellations, lit stars glowing like fireflies, marsh grass below
    COLOUR night marsh green-black ground, pale ink, firefly lime for lit, muted sage for unlit
    TYPE Sora display + Inter text
    LAYOUT laptop: title row, sky band full width, then three columns of constellation cards; phone: title, sky, one column */
@@ -55,17 +56,118 @@ h1{font:700 clamp(34px,5vw,52px)/1.05 Sora,Inter,sans-serif;letter-spacing:-.02e
 .detail{margin-top:14px;padding:16px;border-radius:12px;background:color-mix(in srgb,var(--lit) 7%,var(--card));border:1px solid color-mix(in srgb,var(--lit) 40%,var(--line))}
 .detail h3{font:600 17px/1.3 Sora,Inter,sans-serif;margin:0 0 10px}
 .detail ul{list-style:none;padding:0;margin:0 0 14px;display:grid;gap:8px}
-.detail li{display:flex;gap:10px;align-items:baseline;font-size:15px}
-.detail li::before{content:"";flex:none;width:0;height:0;border-left:8px solid var(--lit);border-top:5px solid transparent;border-bottom:5px solid transparent;transform:translateY(1px)}
+.detail ul li{display:flex;gap:10px;align-items:baseline;font-size:15px}
+.detail ul li::before{content:"";flex:none;width:0;height:0;border-left:8px solid var(--lit);border-top:5px solid transparent;border-bottom:5px solid transparent;transform:translateY(1px)}
 .detail a{color:var(--ink);text-decoration:underline;text-decoration-color:color-mix(in srgb,var(--lit) 55%,transparent);text-underline-offset:3px}
 .detail a:hover{color:var(--lit)}
 .detail p{margin:0 0 14px}
 .detail .btn{margin-top:0}
 .btn.ghost{background:transparent;color:var(--lit);border:1px solid var(--lit)}
-.foot{color:var(--mute);font-size:14px;padding-top:0}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.nextband{padding-top:0}
+.nexthead{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:6px 16px;margin-bottom:12px}
+.nexthead h2,.routeband h2{font:600 22px/1.2 Sora,Inter,sans-serif;margin:0}
+.nexthead p{margin:0;color:var(--mute);font-size:15px}
+.picks{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.pick{font:inherit;color:var(--ink);text-align:left;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;cursor:pointer;display:flex;flex-direction:column;gap:6px}
+.pick:hover{border-color:var(--mute)}
+.pick:focus-visible,.mini:focus-visible,.how summary:focus-visible{outline:2px solid var(--ink);outline-offset:3px}
+.pick .tag{font:600 13px Inter,sans-serif;color:var(--lit)}
+.pick b{font:600 18px/1.25 Sora,Inter,sans-serif}
+.pick .where{color:var(--mute);font-size:14px}
+.pick .why{font-size:15px}
+.pick[data-kind=revisit]{border-style:dashed;border-color:color-mix(in srgb,var(--lit) 55%,var(--line))}
+.routeband{padding-bottom:0}
+.route{list-style:none;margin:14px 0 0;padding:0;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:14px}
+.stage{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 16px}
+.stage.here{border-color:var(--lit)}
+.stage .n{font:600 13px Inter,sans-serif;color:var(--mute)}
+.stage.here .n{color:var(--lit)}
+.stage b{display:block;font:600 16px/1.3 Sora,Inter,sans-serif;margin:2px 0 4px}
+.stage p{margin:0 0 10px;color:var(--mute);font-size:14px}
+.dots{display:flex;flex-wrap:wrap;gap:5px}
+.dot{width:9px;height:9px;border-radius:50%;background:var(--dim);opacity:.6}
+.dot.ready{background:transparent;box-shadow:inset 0 0 0 1.5px var(--lit);opacity:1}
+.dot.lit{background:var(--lit);opacity:1}
+.chip[data-state=ready]{border-color:color-mix(in srgb,var(--lit) 45%,var(--line))}
+.chip[data-state=ready]::before{background:transparent;box-shadow:inset 0 0 0 1.5px var(--lit)}
+.chip[data-state=later]{color:var(--mute)}
+.chip[data-due=true]::before,.twinkle{animation:twinkle 1.8s ease-in-out infinite}
+@keyframes twinkle{50%{opacity:.3}}
+.detail .state{color:var(--mute);font-size:15px}
+.detail .state b{color:var(--ink);font-weight:600}
+.minis{display:inline-flex;flex-wrap:wrap;gap:6px;vertical-align:middle;margin:2px 4px}
+.mini{font:500 13px Inter,sans-serif;color:var(--ink);background:transparent;border:1px solid var(--line);border-radius:999px;padding:7px 11px;min-height:34px;cursor:pointer}
+.mini.done{border-color:var(--lit);color:var(--lit)}
+.loop{margin:0 0 14px;padding-left:22px;display:grid;gap:6px;font-size:15px}
+.loop b{color:var(--lit);font-weight:600}
+.revisit{border:1px dashed color-mix(in srgb,var(--lit) 55%,var(--line));border-radius:10px;padding:12px 14px;margin:0 0 14px}
+.revisit p{margin:0 0 10px}
+.row{display:flex;flex-wrap:wrap;gap:10px}
+.work{border-top:1px solid var(--line);margin:2px 0 14px;padding-top:12px;display:grid;gap:8px}
+.lab{font:600 14px Inter,sans-serif;color:var(--ink)}
+textarea,.work input,.notesband input{width:100%;font:16px/1.5 Inter,sans-serif;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+textarea{resize:vertical;min-height:120px}
+textarea:focus-visible,.work input:focus-visible,.notesband input:focus-visible{outline:2px solid var(--lit);outline-offset:1px}
+.workrow{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center}
+.workrow input{flex:1 1 220px;width:auto;min-height:44px}
+.btn.small{padding:9px 14px;min-height:40px;font-size:14px;margin-top:0;display:inline-flex;align-items:center;text-decoration:none}
+.detail a.btn{color:#0b1c18;text-decoration:none}
+.lnk,.detail a.lnk{font:600 14px Inter,sans-serif;color:var(--lit);background:none;border:0;padding:8px 0;cursor:pointer;text-decoration:underline;text-underline-offset:3px}
+.lnk[hidden],.btn[hidden]{display:none}
+.hint{color:var(--mute);font-size:14px;margin:0}
+.hint code{font:13px ui-monospace,monospace;color:var(--ink)}
+.saved{color:var(--mute);font-size:13px;min-height:1.2em}
+.notesband{padding-top:0}
+.notesgrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:20px}
+.ncol{display:grid;gap:8px;align-content:start}
+.notelist{display:grid;gap:10px}
+.note{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px}
+.note .nh{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;margin-bottom:6px}
+.note p{margin:0 0 4px;white-space:pre-wrap;overflow-wrap:anywhere;font-size:15px}
+@media(max-width:760px){.notesgrid{grid-template-columns:1fr}}
+.calband{padding-bottom:0}
+.calwrap{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:18px}
+.cal,.dayp{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px}
+.calhead{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:4px}
+.calhead b{font:600 17px Sora,Inter,sans-serif;margin-right:auto}
+.navbtn{font:600 14px Inter,sans-serif;color:var(--ink);background:transparent;border:1px solid var(--line);border-radius:999px;min-width:44px;min-height:40px;padding:0 12px;cursor:pointer}
+.navbtn:hover{border-color:var(--mute)}
+.wk,.grid7{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
+.wk{margin-top:8px}
+.wk span{font:600 12px Inter,sans-serif;color:var(--mute);text-align:center;padding:4px 0}
+.cd{font:inherit;color:var(--ink);background:transparent;border:1px solid transparent;border-radius:10px;min-height:54px;padding:6px 2px;display:flex;flex-direction:column;align-items:center;gap:5px;cursor:pointer}
+.cd:hover{border-color:var(--line)}
+.cd:focus-visible,.navbtn:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+.cd.blank{cursor:default;pointer-events:none}
+.cd .dn{font-size:14px;font-variant-numeric:tabular-nums;min-width:26px;text-align:center;border-radius:999px}
+.cd.past .dn{color:var(--mute)}
+.cd.today .dn{color:#0b1c18;background:var(--lit);font-weight:600}
+.cd.sel{border-color:var(--ink);background:color-mix(in srgb,var(--ink) 6%,transparent)}
+.ms{display:flex;gap:3px;flex-wrap:wrap;justify-content:center;min-height:8px}
+.m{width:8px;height:8px;border-radius:50%;display:inline-block;flex:none}
+.m.lit{background:var(--lit)}
+.m.rev{box-shadow:inset 0 0 0 1.5px var(--lit)}
+.m.nt{background:var(--mute);border-radius:2px}
+.m.due{border:1.5px dashed var(--lit)}
+.legend{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:10px;font-size:13px;color:var(--mute)}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.dayp h3{font:600 17px/1.3 Sora,Inter,sans-serif;margin:0 0 12px}
+.dayblock{margin:0 0 14px}
+.dayblock>b{display:block;font:600 14px Inter,sans-serif;margin-bottom:6px}
+.dayblock p{margin:0 0 6px;font-size:14px;color:var(--mute)}
+@media(max-width:760px){.calwrap{grid-template-columns:1fr}.cd{min-height:48px}}
+.how{color:var(--mute);padding-top:0}
+.how summary{cursor:pointer;color:var(--ink);font:600 16px Inter,sans-serif;min-height:44px;display:flex;align-items:center}
+.how ul{margin:6px 0 14px;padding-left:20px;display:grid;gap:8px;max-width:78ch}
+.how li b{color:var(--ink);font-weight:600}
+.how p{margin:0;font-size:14px}
+@media(max-width:1100px){.route{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:760px){.picks{grid-template-columns:1fr}.route{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:480px){.route{grid-template-columns:1fr}}
 @media(max-width:900px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:600px){header .wrap{grid-template-columns:1fr}.tally{text-align:left;display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}.tally small{display:inline}.btn{margin-top:0}.grid{grid-template-columns:1fr}}
-@media(prefers-reduced-motion:reduce){.pop{animation:none}}
+@media(prefers-reduced-motion:reduce){.pop,.twinkle,.chip[data-due=true]::before{animation:none}}
 </style>
 </head>
 <body>
@@ -73,22 +175,82 @@ h1{font:700 clamp(34px,5vw,52px)/1.05 Sora,Inter,sans-serif;letter-spacing:-.02e
   <div class="wrap">
     <div>
       <h1>Learning Star Map</h1>
-      <p class="sub">No deadlines, no targets. Wander anywhere, and light a star whenever something clicks. Each one is a 10 to 60 minute bite: light it when you understand it, not when it's perfect.</p>
+      <p class="sub">No deadlines, no targets. The map suggests what's ready next, but nothing is locked: light any star when it clicks. Each one is a 10 to 60 minute bite. Light it when you can explain it, not when it's perfect.</p>
     </div>
     <div class="tally">
       <div class="big" id="count">0</div>
       <small id="countLabel">Your first star is waiting</small>
-      <button class="btn" id="surprise" type="button">Surprise me</button>
+      <button class="btn" id="surprise" type="button">Show other picks</button>
     </div>
     <p class="status" id="status" aria-live="polite"></p>
     <div class="sync" id="sync" hidden><span id="syncState" aria-live="polite"></span><button class="linkbtn" id="syncBtn" type="button" hidden></button></div>
   </div>
 </header>
 
+<section class="band nextband" aria-labelledby="nextTitle"><div class="wrap">
+  <div class="nexthead"><h2 id="nextTitle">Next up</h2><p>Three picks instead of ninety. Open one, or ignore them and wander.</p></div>
+  <div class="picks" id="picks"></div>
+</div></section>
+
 <div class="sky" id="sky" role="img" aria-label="Nine constellations of learning topics. Lit stars are the ones you have explored."></div>
 
+<section class="band routeband" aria-labelledby="routeTitle"><div class="wrap">
+  <h2 id="routeTitle">Suggested route</h2>
+  <ol class="route" id="route"></ol>
+</div></section>
+
+<section class="band calband" aria-labelledby="calH"><div class="wrap">
+  <div class="nexthead"><h2 id="calH">Calendar</h2><p>What you did each day, and which stars come back when.</p></div>
+  <div class="calwrap">
+    <div class="cal">
+      <div class="calhead"><b id="calTitle"></b><button class="navbtn" id="calPrev" type="button" aria-label="Previous month">&#8249;</button><button class="navbtn" id="calToday" type="button">Today</button><button class="navbtn" id="calNext" type="button" aria-label="Next month">&#8250;</button></div>
+      <p class="hint" id="calSum"></p>
+      <div class="wk" aria-hidden="true"><span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span><span>Sun</span></div>
+      <div class="grid7" id="calGrid"></div>
+      <div class="legend"><span><i class="m lit"></i>Lit a star</span><span><i class="m rev"></i>Revisited</span><span><i class="m nt"></i>Notes or code</span><span><i class="m due"></i>Revisit coming up</span></div>
+    </div>
+    <div class="dayp" id="calDay" aria-live="polite"></div>
+  </div>
+</div></section>
+
 <main class="band"><div class="wrap grid" id="cards"></div></main>
-<p class="band foot"><span class="wrap" style="display:block">Tap a topic, or a star in the sky, to see where to learn it. Light the star when it clicks.</span></p>
+
+<section class="band notesband" aria-labelledby="notesTitle"><div class="wrap">
+  <div class="nexthead"><h2 id="notesTitle">My notes</h2><p>Your notes and code links from every star, in one place.</p></div>
+  <div class="notesgrid">
+    <div class="ncol">
+      <label class="lab" for="repoIn">Your GitHub repo for code and files</label>
+      <input id="repoIn" autocomplete="off" spellcheck="false" placeholder="yourname/star-map-work">
+      <p class="hint" id="repoMsg">Each star gets its own folder in it, like <code>models/linear-regression</code>.</p>
+      <label class="lab" for="padIn">Scratchpad</label>
+      <textarea id="padIn" rows="8" maxlength="50000" placeholder="Anything that isn't about one star: ideas, questions to ask, paper thoughts, links."></textarea>
+      <div class="workrow" id="padLinks"></div>
+      <span class="saved" id="padSaved" aria-live="polite"></span>
+    </div>
+    <div class="ncol">
+      <label class="lab" for="noteSearch">Notes from your stars</label>
+      <div class="workrow"><input id="noteSearch" type="search" placeholder="Search your notes"><button class="btn ghost small" id="copyNotes" type="button">Copy all as Markdown</button><button class="btn ghost small" id="dlNotes" type="button" hidden>Download .md</button></div>
+      <span class="saved" id="copyMsg" aria-live="polite"></span>
+      <div class="notelist" id="noteList"></div>
+    </div>
+  </div>
+</div></section>
+
+<section class="band how"><div class="wrap">
+  <details>
+    <summary>How this map works, and why</summary>
+    <ul>
+      <li><b>See the whole game first.</b> Stage 1 is one quick win in each area before any deep theory: big picture first, details when a project needs them.</li>
+      <li><b>Ringed stars are ready.</b> Everything they build on is lit, so they sit right at the edge of what you know. Dim stars are better later, but nothing is locked.</li>
+      <li><b>Three picks at a time.</b> A long menu makes choosing harder. You get one star on your route, one from a different subject, and one revisit or side quest.</li>
+      <li><b>Mix subjects.</b> Switching between topics feels slower than doing one at a time, but it makes them stick better.</li>
+      <li><b>Watch, do, explain.</b> Rewatching and rereading feel productive but do little. Building it and explaining it from memory is what makes it last.</li>
+      <li><b>Stars come back for a quick revisit</b> after a couple of days, then a week, then weeks and months. Recalling it at growing gaps is the most reliable way to keep it.</li>
+      <li><b>No streaks, points or deadlines.</b> You choose; the map only suggests.</li>
+    </ul>
+    <p>Tap a topic, or a star in the sky, to see where to learn it.</p>
+  </details>
+</div></section>
 
 <script>
 {
@@ -206,39 +368,213 @@ const LINKS = {
 };
 const ALL = new Map();
 SKY.forEach(c => c.stars.forEach((s, i) => ALL.set(c.id + '-' + i, {c, s, i})));
+const KEYS = [...ALL.keys()];
+/* What each star builds on. Soft links: nothing is locked, they only order the suggestions. */
+const PRE = {
+  'math-1': ['math-0'], 'math-2': ['math-1'], 'math-3': ['math-2'], 'math-5': ['math-0', 'math-4'], 'math-7': ['math-6'], 'math-8': ['math-5'], 'math-9': ['math-0'], 'math-10': ['math-4'], 'math-11': ['math-10', 'math-5'],
+  'physics-1': ['physics-0'], 'physics-2': ['physics-1'], 'physics-3': ['physics-2', 'math-11'], 'physics-4': ['physics-1'], 'physics-5': ['physics-4', 'math-10'], 'physics-6': ['physics-0'], 'physics-8': ['physics-7', 'physics-4'], 'physics-9': ['physics-8'], 'physics-10': ['physics-2'],
+  'models-0': ['math-0'], 'models-1': ['models-0', 'math-6'], 'models-3': ['math-6'], 'models-4': ['math-2'], 'models-6': ['models-5'], 'models-7': ['models-6', 'math-8'], 'models-8': ['models-1'], 'models-9': ['math-0'], 'models-10': ['models-9', 'math-7'], 'models-11': ['models-1', 'math-5'], 'models-12': ['models-11', 'math-8'], 'models-13': ['models-11', 'math-9'], 'models-14': ['models-13'], 'models-15': ['models-13'], 'models-16': ['models-11'], 'models-17': ['models-11'], 'models-18': ['models-17', 'models-13'], 'models-19': ['models-11', 'math-7'], 'models-20': ['models-11'], 'models-21': ['models-19', 'models-15'], 'models-22': ['models-11'], 'models-23': ['models-11', 'math-11'],
+  'sciml-1': ['math-11'], 'sciml-2': ['sciml-0', 'models-11'], 'sciml-3': ['math-10', 'models-11'], 'sciml-4': ['math-10', 'models-0'], 'sciml-5': ['models-23', 'math-9'], 'sciml-6': ['models-23'], 'sciml-7': ['sciml-5', 'sciml-1'], 'sciml-8': ['models-22', 'sciml-5'], 'sciml-9': ['models-18', 'imagery-1'],
+  'robots-0': ['math-1'], 'robots-1': ['robots-0'], 'robots-2': ['robots-1', 'physics-1'], 'robots-3': ['math-10'], 'robots-4': ['robots-3', 'math-2'], 'robots-5': ['math-7', 'math-1'], 'robots-6': ['robots-5'], 'robots-7': ['math-6'], 'robots-8': ['robots-7', 'models-11'], 'robots-9': ['robots-2'], 'robots-10': ['robots-8', 'robots-9'], 'robots-11': ['robots-8', 'models-18'], 'robots-12': ['imagery-0'],
+  'imagery-1': ['imagery-0', 'physics-7'], 'imagery-2': ['imagery-0'], 'imagery-3': ['imagery-1'], 'imagery-4': ['imagery-1'], 'imagery-5': ['imagery-1', 'physics-8'], 'imagery-6': ['imagery-1', 'imagery-2'],
+  'chem-1': ['chem-0'], 'chem-2': ['chem-1'], 'chem-3': ['chem-0'], 'chem-4': ['chem-2'], 'chem-5': ['chem-0'],
+  'bio-1': ['bio-0'], 'bio-3': ['bio-2', 'chem-3'], 'bio-4': ['bio-1'], 'bio-5': ['bio-1', 'physics-10'],
+  'research-2': ['research-1'], 'research-3': ['research-2'], 'research-4': ['research-3'], 'research-5': ['research-1'], 'research-6': ['research-0']
+};
+/* The suggested route, in the order each stage is best taken. Stars not listed are side quests. */
+const ROUTE = [
+  {name: 'See the whole game', why: 'One quick win in each area before any deep theory, so every later topic has somewhere to land.', keys: ['sciml-0', 'math-0', 'models-0', 'imagery-0', 'physics-0', 'research-0']},
+  {name: 'Core ML by hand', why: 'The models you will use every day, with the math pulled in right when a model needs it.', keys: ['math-4', 'math-6', 'models-2', 'models-5', 'math-1', 'models-1', 'math-5', 'models-6', 'research-1', 'math-8', 'models-11', 'models-12', 'math-9', 'models-13', 'models-15', 'research-2', 'research-3']},
+  {name: 'Earth physics and sensors', why: 'How water, heat and light behave, and how each satellite sees them.', keys: ['physics-1', 'physics-7', 'imagery-1', 'math-10', 'physics-2', 'physics-4', 'imagery-2', 'physics-5', 'physics-8', 'math-11', 'physics-10', 'imagery-3', 'research-4', 'research-5']},
+  {name: 'Physics-informed AI', why: 'Where it all meets: models that respect the physics. Your PhD territory.', keys: ['models-23', 'sciml-1', 'sciml-2', 'sciml-3', 'sciml-4', 'models-17', 'models-22', 'sciml-5', 'sciml-6', 'sciml-7', 'models-18', 'sciml-8', 'sciml-9', 'research-6']}
+];
+const SIDE = ROUTE.length, STAGE = {}, POS = {}, OPENS = {};
+KEYS.forEach((k, i) => { STAGE[k] = SIDE; POS[k] = i; OPENS[k] = []; });
+ROUTE.forEach((r, si) => r.keys.forEach((k, i) => { STAGE[k] = si; POS[k] = i; }));
+Object.entries(PRE).forEach(([k, ps]) => ps.forEach(p => OPENS[p].push(k)));
+const DO = {
+  math: 'Work one small example by hand, then check it with a few lines of NumPy.',
+  physics: 'Sketch it as a diagram, then simulate one tiny case in Python.',
+  models: 'Derive it on paper, code it in NumPy, check it against scikit-learn or PyTorch, then try it on marsh imagery.',
+  sciml: 'Run, or rebuild, the smallest working example you can find.',
+  robots: 'Simulate the smallest version: a pendulum, a cart or a two-link arm.',
+  imagery: 'Download one free scene over a marsh and make one map from it.',
+  chem: 'Draw where this happens in a marsh, from the surface water down into the mud.',
+  bio: 'Draw where this happens in a marsh, and what it changes there.',
+  research: 'This one is the task itself. Do it, then jot down what you learned.'
+};
+/* Revisit gaps: about 2 days, 1 week, 3 weeks, 2 months, 5 months. */
+const GAPS = [2, 7, 21, 60, 150].map(d => d * 864e5);
 let selected = null;
-const KEY = 'learning-star-map-lit';
-const readLocal = () => { try { return JSON.parse(localStorage.getItem(KEY) || '[]').filter(x => ALL.has(x)); } catch (e) { return []; } };
-const writeLocal = () => { try { localStorage.setItem(KEY, JSON.stringify([...lit])); } catch (e) {} };
+const KEY = 'learning-star-map-lit', RKEY = 'learning-star-map-review';
 const store = {
   get: k => { try { return localStorage.getItem(k); } catch (e) { return null; } },
   set: (k, v) => { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, v); } catch (e) {} }
 };
 const STAMP = 'learning-star-map-updated', JOIN = 'learning-star-map-join';
+const readLocal = () => { try { return JSON.parse(localStorage.getItem(KEY) || '[]').filter(x => ALL.has(x)); } catch (e) { return []; } };
+function cleanReview(o) {
+  const out = {};
+  if (o && typeof o === 'object') for (const k of Object.keys(o)) {
+    const v = o[k];
+    if (ALL.has(k) && v && typeof v === 'object' && Number.isFinite(Number(v.n)) && Number.isFinite(Number(v.at)))
+      out[k] = {n: Math.max(0, Math.min(GAPS.length - 1, Math.round(Number(v.n)))), at: Number(v.at)};
+  }
+  return out;
+}
 let lit = new Set(readLocal());
-let popId = null;
+let review = (() => { try { return cleanReview(JSON.parse(localStorage.getItem(RKEY) || '{}')); } catch (e) { return {}; } })();
+function tidyReview() {
+  for (const k of Object.keys(review)) if (!lit.has(k)) delete review[k];
+  for (const k of lit) if (!review[k]) review[k] = {n: 1, at: Date.now()};
+}
+tidyReview();
+const writeLocal = () => { try { localStorage.setItem(KEY, JSON.stringify([...lit])); localStorage.setItem(RKEY, JSON.stringify(review)); } catch (e) {} };
+writeLocal();
+let popId = null, shuffle = 0, lastC = null;
 const $ = id => document.getElementById(id);
 const statusEl = $('status');
 const note = t => { statusEl.textContent = t; };
+const smooth = () => matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth';
+
+/* ---- Your work: notes per star, a scratchpad, code links and the repo. Newest edit wins, key by key. ---- */
+const WKEY = 'learning-star-map-work';
+const ACTS = ['lit', 'dim', 'clear', 'fuzzy', 'note', 'link', 'code'], LOGMAX = 4000;
+const emptyWork = () => ({repo: {v: '', at: 0}, pad: {t: '', at: 0}, notes: {}, links: {}, log: []});
+const okLog = e => { if (typeof e !== 'string') return false; const [t, k, a] = e.split('|'); return Number.isFinite(Number(t)) && ALL.has(k) && ACTS.includes(a); };
+const byTime = (p, q) => Number(p.split('|')[0]) - Number(q.split('|')[0]) || (p < q ? -1 : p > q ? 1 : 0);
+function cleanWork(o) {
+  const w = emptyWork();
+  if (!o || typeof o !== 'object') return w;
+  const num = x => Number.isFinite(Number(x)) ? Number(x) : 0, str = (x, n) => typeof x === 'string' ? x.slice(0, n) : '';
+  if (o.repo && typeof o.repo === 'object') w.repo = {v: str(o.repo.v, 200), at: num(o.repo.at)};
+  if (o.pad && typeof o.pad === 'object') w.pad = {t: str(o.pad.t, 50000), at: num(o.pad.at)};
+  for (const [sec, f, n] of [['notes', 't', 20000], ['links', 'u', 500]])
+    if (o[sec] && typeof o[sec] === 'object') for (const k of Object.keys(o[sec]))
+      if (ALL.has(k) && o[sec][k] && typeof o[sec][k] === 'object') w[sec][k] = {[f]: str(o[sec][k][f], n), at: num(o[sec][k].at)};
+  if (Array.isArray(o.log)) w.log = [...new Set(o.log.filter(okLog))].sort(byTime).slice(-LOGMAX);
+  return w;
+}
+function mergeWork(a, b) {
+  const m = emptyWork(), pick = (x, y) => (y && (!x || y.at > x.at)) ? y : x;
+  m.repo = pick(a.repo, b.repo); m.pad = pick(a.pad, b.pad);
+  for (const sec of ['notes', 'links']) for (const k of new Set([...Object.keys(a[sec]), ...Object.keys(b[sec])])) m[sec][k] = pick(a[sec][k], b[sec][k]);
+  m.log = [...new Set([...a.log, ...b.log])].sort(byTime).slice(-LOGMAX);
+  return m;
+}
+const canon = w => JSON.stringify([w.repo, w.pad, Object.keys(w.notes).sort().map(k => [k, w.notes[k]]), Object.keys(w.links).sort().map(k => [k, w.links[k]]), [...w.log].sort(byTime)]);
+let work = (() => { try { return cleanWork(JSON.parse(localStorage.getItem(WKEY) || 'null')); } catch (e) { return emptyWork(); } })();
+const writeWork = () => { try { localStorage.setItem(WKEY, JSON.stringify(work)); } catch (e) {} };
+const esc = t => String(t).replace(/[&<>"']/g, ch => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[ch]));
+const isLink = u => /^https:\/\/\S+$/i.test(u || '');
+const noteOf = k => work.notes[k] ? work.notes[k].t : '', linkOf = k => work.links[k] ? work.links[k].u : '';
+function repoPath() {
+  const v = (work.repo.v || '').trim().replace(/^https?:\/\/(www\.)?github\.com\//i, '').replace(/\.git$/i, '').replace(/\/+$/, '');
+  const m = v.match(/^([A-Za-z0-9-]+)\/([A-Za-z0-9._-]+)$/);
+  return m ? m[1] + '/' + m[2] : null;
+}
+const slug = t => t.toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+const folderOf = k => { const it = ALL.get(k); return it.c.id + '/' + slug(it.s); };
+const pad2 = n => String(n).padStart(2, '0');
+const dayKey = t => { const d = new Date(t); return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate()); };
+function logAct(k, a) {
+  const now = Date.now(), dk = dayKey(now);
+  if (['note', 'link', 'code'].includes(a) && work.log.some(e => { const [t, kk, aa] = e.split('|'); return kk === k && aa === a && dayKey(Number(t)) === dk; })) return false;
+  work.log.push(now + '|' + k + '|' + a);
+  if (work.log.length > LOGMAX) work.log = work.log.slice(-LOGMAX);
+  return true;
+}
+const ghUrl = (r, kind, path) => `https://github.com/${r}/${kind}/main/${path}`;
+
+const isReady = k => !lit.has(k) && (PRE[k] || []).every(p => lit.has(p));
+const dueAt = k => review[k] ? review[k].at + GAPS[review[k].n] : Infinity;
+const isDue = k => lit.has(k) && Date.now() >= dueAt(k);
+const stateOf = k => lit.has(k) ? 'lit' : isReady(k) ? 'ready' : 'later';
+function hereStage() {
+  for (let i = 0; i < SIDE; i++) { const ks = ROUTE[i].keys; if (ks.filter(k => lit.has(k)).length < ks.length * 0.8) return i; }
+  return SIDE;
+}
+const rank = (a, b) => STAGE[a] - STAGE[b] || (STAGE[a] < SIDE ? POS[a] - POS[b] : OPENS[b].length - OPENS[a].length || POS[a] - POS[b]);
+function picks() {
+  const frontier = KEYS.filter(isReady).sort(rank), here = hereStage();
+  const out = [], used = new Set(), cOf = k => ALL.get(k).c.id;
+  const take = (k, kind) => { if (k && !used.has(k)) { out.push({k, kind}); used.add(k); } };
+  const rot = list => list.length ? list[shuffle % list.length] : null;
+  take(rot(frontier.filter(k => STAGE[k] < SIDE).slice(0, 4)), 'route');
+  const first = out[0] ? cOf(out[0].k) : null;
+  take(rot(frontier.filter(k => !used.has(k) && cOf(k) !== first && cOf(k) !== lastC && STAGE[k] <= here + 1).slice(0, 4)), 'mix');
+  const due = KEYS.filter(isDue).sort((a, b) => dueAt(a) - dueAt(b));
+  if (due.length) take(rot(due.slice(0, 3)), 'revisit');
+  else take(rot(frontier.filter(k => !used.has(k) && STAGE[k] === SIDE).slice(0, 5)), 'side');
+  for (const k of frontier) { if (out.length >= 3) break; take(k, STAGE[k] === SIDE ? 'side' : 'route'); }
+  return out;
+}
+const KIND = {route: 'On your route', mix: 'Mix it up', revisit: 'Quick revisit', side: 'Side quest'};
+function why(k, kind) {
+  if (kind === 'revisit') return 'Explain it from memory, then peek to check. That is what makes it stay.';
+  if (kind === 'mix') return 'A different subject. Switching topics helps both of them stick.';
+  if (kind === 'side') return 'Just for curiosity. Everything it needs is already lit.';
+  const n = OPENS[k].filter(x => !lit.has(x)).length;
+  return n ? `Opens up ${n} more star${n > 1 ? 's' : ''}.` : (PRE[k] || []).length ? 'Everything it builds on is lit.' : 'A good first step. Nothing needed before it.';
+}
+function renderNext() {
+  const ps = picks();
+  $('picks').innerHTML = ps.length ? ps.map(({k, kind}) => {
+    const it = ALL.get(k);
+    return `<button class="pick" type="button" data-open="${k}" data-kind="${kind}"><span class="tag">${KIND[kind]}</span><b>${it.s}</b><span class="where">${it.c.name}${STAGE[k] < SIDE ? ' · stage ' + (STAGE[k] + 1) : ''}</span><span class="why">${why(k, kind)}</span></button>`;
+  }).join('') : '<p>Every star is lit. Time to draw a new constellation.</p>';
+}
+function renderRoute() {
+  const here = hereStage(), side = KEYS.filter(k => STAGE[k] === SIDE);
+  const dots = ks => `<div class="dots" aria-hidden="true">${ks.map(k => `<span class="dot ${stateOf(k)}"></span>`).join('')}</div><span class="sr">${ks.filter(k => lit.has(k)).length} of ${ks.length} lit</span>`;
+  $('route').innerHTML = ROUTE.map((r, i) => `<li class="stage${i === here ? ' here' : ''}"><span class="n">Stage ${i + 1}${i === here ? ' · you are here' : ''}</span><b>${r.name}</b><p>${r.why}</p>${dots(r.keys)}</li>`).join('') +
+    `<li class="stage"><span class="n">Any time</span><b>Side quests</b><p>Physical AI, chemistry, biology, and the extra models, math and sensors. Whenever you're curious.</p>${dots(side)}</li>`;
+}
 
 function renderCards() {
+  const a = document.activeElement, keep = a && a.id && $('cards').contains(a) ? {id: a.id, s: a.selectionStart, e: a.selectionEnd} : null;
   $('cards').innerHTML = SKY.map(c => {
     const n = c.stars.filter((s, i) => lit.has(c.id + '-' + i)).length;
     return `<section class="card"><h2>${c.name}${n ? `<span>${n} lit</span>` : ''}</h2><p>${c.note}</p><div class="chips">` +
-      c.stars.map((s, i) => { const k = c.id + '-' + i; return `<button class="chip" type="button" data-id="${k}" data-lit="${lit.has(k)}" aria-expanded="${k === selected}">${s}</button>`; }).join('') +
+      c.stars.map((s, i) => {
+        const k = c.id + '-' + i, st = stateOf(k), due = isDue(k);
+        return `<button class="chip" type="button" data-id="${k}" data-lit="${st === 'lit'}" data-state="${st}" data-due="${due}" aria-expanded="${k === selected}">${s}<span class="sr">${st === 'lit' ? (due ? ', lit, ready for a revisit' : ', lit') : st === 'ready' ? ', ready' : ''}</span></button>`;
+      }).join('') +
       `</div>${selected && selected.startsWith(c.id + '-') ? detail(selected) : ''}</section>`;
   }).join('');
+  if (keep) { const el = $(keep.id); if (el) { el.focus({preventScroll: true}); try { el.setSelectionRange(keep.s, keep.e); } catch (e) {} } }
+}
+function workBox(k) {
+  const r = repoPath(), link = linkOf(k), f = folderOf(k);
+  const up = r
+    ? `<a class="btn small" href="${ghUrl(r, 'upload', f)}" target="_blank" rel="noopener">Upload code or files</a><a class="lnk" href="${ghUrl(r, 'tree', f)}" target="_blank" rel="noopener">Open folder</a><span class="hint">Goes to <code>${f}</code></span>`
+    : `<button class="lnk" type="button" data-setrepo>Add your GitHub repo to upload code for this star</button>`;
+  return `<div class="work"><label class="lab" for="noteIn">My notes</label>
+<textarea id="noteIn" data-note="${k}" rows="5" maxlength="20000" placeholder="Explain it in your own words (that's step 3). Formulas, gotchas, what finally clicked.">${esc(noteOf(k))}</textarea>
+<span class="saved" id="noteSaved" aria-live="polite"></span>
+<div class="workrow">${up}</div>
+<label class="lab" for="linkIn">Link to your code or notebook</label>
+<div class="workrow"><input id="linkIn" data-link="${k}" type="url" inputmode="url" autocomplete="off" placeholder="https://colab.research.google.com/... or a GitHub link" value="${esc(link)}">${isLink(link) ? `<a class="lnk" href="${esc(link)}" target="_blank" rel="noopener">Open</a>` : ''}</div></div>`;
 }
 function detail(k) {
-  const it = ALL.get(k), ls = LINKS[it.s] || [], on = lit.has(k);
+  const it = ALL.get(k), ls = LINKS[it.s] || [], st = stateOf(k), due = isDue(k);
+  const pre = PRE[k] || [], miss = pre.filter(p => !lit.has(p)), opens = OPENS[k];
+  const mini = p => `<button class="mini${lit.has(p) ? ' done' : ''}" type="button" data-goto="${p}">${ALL.get(p).s}</button>`;
+  let state;
+  if (st === 'lit') state = due ? '<b>Time for a quick revisit.</b>' : '<b>Lit.</b> It will come back for a quick revisit after a while, so it sticks.';
+  else if (st === 'ready') state = pre.length ? '<b>Ready.</b> Everything it builds on is lit.' : '<b>Ready.</b> Nothing needed before this one.';
+  else state = `<b>Best after</b><span class="minis">${miss.map(mini).join('')}</span>You can still start it now if you're curious.`;
+  const rv = due ? `<div class="revisit"><p><b>From memory:</b> explain “${it.s}” in two or three sentences, or redo the small exercise from a blank file. Then peek at a video to check.</p><div class="row"><button class="btn" type="button" data-rv="${k}" data-ok="1">Still clear</button><button class="btn ghost" type="button" data-rv="${k}" data-ok="0">Fuzzy, I'll relearn it</button></div></div>` : '';
+  const loop = st === 'lit' ? '' : `<ol class="loop"><li><b>Watch</b> one video below. You don't need all of them.</li><li><b>Do</b> ${DO[it.c.id]}</li><li><b>Explain</b> Close the video and explain it in two or three sentences in My notes below. Stuck? Rewatch only that part.</li></ol>`;
   const list = ls.length
     ? `<ul>${ls.map(([t, u]) => `<li><a href="${u}" target="_blank" rel="noopener">${t}</a></li>`).join('')}</ul>`
     : '<p>No video needed for this one. Just do it.</p>';
-  return `<div class="detail" id="detail"><h3>${it.s}</h3>${list}<button class="btn${on ? ' ghost' : ''}" type="button" data-light="${k}">${on ? 'Dim this star' : 'Light this star'}</button></div>`;
+  const op = opens.length ? `<p class="state">Leads to<span class="minis">${opens.map(mini).join('')}</span></p>` : '';
+  return `<div class="detail" id="detail"><h3>${it.s}</h3><p class="state">${state}</p>${rv}${loop}${list}${workBox(k)}${op}<button class="btn${st === 'lit' ? ' ghost' : ''}" type="button" data-light="${k}">${st === 'lit' ? 'Dim this star' : 'Light this star'}</button></div>`;
 }
 function showDetail(block) {
   const d = $('detail');
-  if (d) d.scrollIntoView({block, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth'});
+  if (d) d.scrollIntoView({block, behavior: smooth()});
 }
 function select(k, block) {
   if (!ALL.has(k)) return;
@@ -285,8 +621,10 @@ function drawSky() {
       out += `<line x1="${a.x.toFixed(1)}" y1="${a.y.toFixed(1)}" x2="${b.x.toFixed(1)}" y2="${b.y.toFixed(1)}" stroke="${both ? '#d4f76a' : '#2a4a40'}" stroke-opacity="${both ? .5 : 1}" stroke-width="1.2"/>`;
     }
     pts.forEach(p => {
-      if (lit.has(p.k)) out += `<circle class="halo${p.k === popId ? ' pop' : ''}" cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="13" fill="url(#glow)"/><circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="4.4" fill="#d4f76a"/>`;
-      else out += `<circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="2.6" fill="#5d7d71"/>`;
+      const st = stateOf(p.k), x = p.x.toFixed(1), y = p.y.toFixed(1);
+      if (st === 'lit') out += `<circle class="halo${p.k === popId ? ' pop' : isDue(p.k) ? ' twinkle' : ''}" cx="${x}" cy="${y}" r="13" fill="url(#glow)"/><circle cx="${x}" cy="${y}" r="4.4" fill="#d4f76a"/>`;
+      else if (st === 'ready') out += `<circle cx="${x}" cy="${y}" r="3.8" fill="#0f2722" stroke="#d4f76a" stroke-opacity=".85" stroke-width="1.5"/>`;
+      else out += `<circle cx="${x}" cy="${y}" r="2.4" fill="#5d7d71" fill-opacity=".8"/>`;
       out += `<circle class="hit" data-id="${p.k}" cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="11"><title>${p.s}</title></circle>`;
     });
     out += `<text x="${(rx + 18).toFixed(1)}" y="${(ry + 14).toFixed(1)}">${c.name}</text>`;
@@ -300,40 +638,205 @@ function drawSky() {
 const skyObserver = new ResizeObserver(drawSky);
 skyObserver.observe(sky);
 
-function renderAll() { renderCards(); renderTally(); drawSky(); }
+function renderAll() { renderCards(); renderTally(); renderNext(); renderRoute(); drawSky(); renderNotes(); renderCalendar(); }
+
+/* ---- Calendar: what you did each day, and when stars come back ---- */
+const ACT_LABEL = {lit: 'Lit', clear: 'Revisited, still clear', fuzzy: 'Revisited, relearning', note: 'Wrote notes on', link: 'Saved a code link for', code: 'Opened the code upload for', dim: 'Dimmed'};
+let calM = (() => { const d = new Date(); return new Date(d.getFullYear(), d.getMonth(), 1); })(), calSel = dayKey(Date.now());
+function actsByDay() {
+  const m = {};
+  for (const e of work.log) { const [t, k, a] = e.split('|'), dk = dayKey(Number(t)); (m[dk] = m[dk] || []).push({t: Number(t), k, a}); }
+  return m;
+}
+function dueByDay() {
+  const m = {}, now = Date.now(), today = dayKey(now);
+  for (const k of lit) { const t = dueAt(k); if (!Number.isFinite(t)) continue; const dk = t <= now ? today : dayKey(t); (m[dk] = m[dk] || []).push(k); }
+  return m;
+}
+function renderCalendar() {
+  const acts = actsByDay(), due = dueByDay(), today = dayKey(Date.now());
+  const y = calM.getFullYear(), mo = calM.getMonth(), first = (new Date(y, mo, 1).getDay() + 6) % 7, days = new Date(y, mo + 1, 0).getDate();
+  $('calTitle').textContent = calM.toLocaleDateString(undefined, {month: 'long', year: 'numeric'});
+  let cells = '<span class="cd blank"></span>'.repeat(first), nLit = 0, nRev = 0;
+  const noted = new Set();
+  for (let d = 1; d <= days; d++) {
+    const dk = y + '-' + pad2(mo + 1) + '-' + pad2(d), a = acts[dk] || [], du = dk >= today ? (due[dk] || []) : [];
+    const L = a.filter(x => x.a === 'lit').length, R = a.filter(x => x.a === 'clear' || x.a === 'fuzzy').length, N = a.filter(x => ['note', 'link', 'code'].includes(x.a));
+    nLit += L; nRev += R; N.forEach(x => noted.add(x.k));
+    const marks = '<i class="m lit"></i>'.repeat(Math.min(L, 3)) + (R ? '<i class="m rev"></i>' : '') + (N.length ? '<i class="m nt"></i>' : '') + (du.length ? '<i class="m due"></i>' : '');
+    const said = [L && `lit ${L}`, R && `${R} revisit${R > 1 ? 's' : ''}`, N.length && 'notes or code', du.length && `${du.length} coming back`].filter(Boolean).join(', ');
+    const label = new Date(y, mo, d).toLocaleDateString(undefined, {month: 'long', day: 'numeric'}) + (said ? ': ' + said : '');
+    cells += `<button class="cd${dk < today ? ' past' : ''}${dk === today ? ' today' : ''}${dk === calSel ? ' sel' : ''}" type="button" data-day="${dk}" aria-label="${label}" aria-pressed="${dk === calSel}"><span class="dn">${d}</span><span class="ms">${marks}</span></button>`;
+  }
+  $('calGrid').innerHTML = cells;
+  $('calSum').textContent = nLit || nRev || noted.size ? 'This month: ' + [nLit && `${nLit} star${nLit > 1 ? 's' : ''} lit`, nRev && `${nRev} revisit${nRev > 1 ? 's' : ''}`, noted.size && `notes or code on ${noted.size} star${noted.size > 1 ? 's' : ''}`].filter(Boolean).join(' \u00b7 ') + '.' : 'Nothing logged this month yet. Light a star and it shows up here.';
+  renderDay(acts, due, today);
+}
+function renderDay(acts, due, today) {
+  const dk = calSel, [yy, mm, dd] = dk.split('-').map(Number), date = new Date(yy, mm - 1, dd);
+  const mini = k => `<button class="mini${lit.has(k) ? ' done' : ''}" type="button" data-open="${k}">${ALL.get(k).s}</button>`;
+  let h = `<h3>${date.toLocaleDateString(undefined, {weekday: 'long', month: 'long', day: 'numeric'})}${dk === today ? ' \u00b7 today' : ''}</h3>`;
+  const a = (acts[dk] || []).sort((p, q) => p.t - q.t);
+  if (a.length) {
+    h += '<div class="dayblock"><b>What you did</b>';
+    for (const act of ['lit', 'clear', 'fuzzy', 'note', 'link', 'code', 'dim']) {
+      const ks = [...new Set(a.filter(x => x.a === act).map(x => x.k))];
+      if (ks.length) h += `<p>${ACT_LABEL[act]}</p><span class="minis">${ks.map(mini).join('')}</span>`;
+    }
+    h += '</div>';
+  } else if (dk < today) h += '<p class="hint">A rest day. Those count too.</p>';
+  else if (dk === today) h += '<p class="hint">Nothing logged yet today.</p>';
+  const du = dk >= today ? (due[dk] || []) : [];
+  if (dk === today) {
+    const ps = picks().filter(x => !(x.kind === 'revisit' && du.length));
+    if (ps.length) h += '<div class="dayblock"><b>Up next</b>' + ps.map(({k, kind}) => `<p>${KIND[kind]}</p><span class="minis">${mini(k)}</span>`).join('') + '</div>';
+  }
+  if (du.length) h += `<div class="dayblock"><b>${dk === today ? 'Ready for a quick revisit' : 'Coming back for a quick revisit'}</b><span class="minis">${du.map(mini).join('')}</span></div>`;
+  else if (dk > today) h += '<p class="hint">Nothing comes back that day. Follow your curiosity.</p>';
+  $('calDay').innerHTML = h;
+}
+
+const fmtDay = t => t ? new Date(t).toLocaleDateString(undefined, {month: 'short', day: 'numeric'}) : '';
+function renderNotes() {
+  const q = $('noteSearch').value.trim().toLowerCase();
+  const items = KEYS.filter(k => noteOf(k).trim() || linkOf(k).trim())
+    .map(k => ({k, it: ALL.get(k), t: noteOf(k), u: linkOf(k), at: Math.max(work.notes[k] ? work.notes[k].at : 0, work.links[k] ? work.links[k].at : 0)}))
+    .filter(x => !q || (x.it.s + ' ' + x.it.c.name + ' ' + x.t + ' ' + x.u).toLowerCase().includes(q))
+    .sort((a, b) => b.at - a.at);
+  $('noteList').innerHTML = items.length ? items.map(x => `<article class="note"><div class="nh"><button class="mini${lit.has(x.k) ? ' done' : ''}" type="button" data-open="${x.k}">${esc(x.it.s)}</button><span class="hint">${esc(x.it.c.name)} · ${fmtDay(x.at)}</span></div>` +
+      (x.t.trim() ? `<p>${esc(x.t.length > 320 ? x.t.slice(0, 320) + '…' : x.t)}</p>` : '') +
+      (isLink(x.u) ? `<a class="lnk" href="${esc(x.u)}" target="_blank" rel="noopener">Code link</a>` : '') + `</article>`).join('')
+    : `<p class="hint">${q ? 'No notes match that.' : 'No notes yet. Open any star and write what clicked in My notes.'}</p>`;
+}
+let shownRepo = repoPath();
+function renderRepo() {
+  const r = repoPath(), v = (work.repo.v || '').trim();
+  $('repoMsg').innerHTML = r ? `Linked to <code>${esc(r)}</code>. Each star gets its own folder in it, like <code>models/linear-regression</code>.`
+    : v ? 'Write it as <code>yourname/repo-name</code>, or paste the repo link.' : 'Each star gets its own folder in it, like <code>models/linear-regression</code>. Make the repo on GitHub first, with "Add a README file" ticked.';
+  $('padLinks').innerHTML = r ? `<a class="btn small" href="${ghUrl(r, 'upload', 'notes')}" target="_blank" rel="noopener">Upload note files</a><a class="lnk" href="https://github.com/${r}" target="_blank" rel="noopener">Open repo</a>` : '';
+  if (r !== shownRepo) { shownRepo = r; if (selected) renderCards(); }
+}
+function applyWorkToDom() {
+  const f = (id, v) => { const el = $(id); if (el && document.activeElement !== el && el.value !== v) el.value = v; };
+  if (selected) { f('noteIn', noteOf(selected)); f('linkIn', linkOf(selected)); }
+  f('padIn', work.pad.t); f('repoIn', work.repo.v);
+  renderRepo(); renderNotes(); renderCalendar();
+}
+const flashTimers = {};
+function flash(id, t) { const el = $(id); if (!el) return; el.textContent = t; clearTimeout(flashTimers[id]); flashTimers[id] = setTimeout(() => { const e2 = $(id); if (e2) e2.textContent = ''; }, 2500); }
+
+let wref = null, wDirty = false, wWriting = false, wTimer = null, nTimer = null;
+function workChanged(savedId) {
+  writeWork(); flash(savedId, 'Saved');
+  clearTimeout(nTimer); nTimer = setTimeout(() => { renderNotes(); renderCalendar(); }, 400);
+  wDirty = true; clearTimeout(wTimer); wTimer = setTimeout(workFlush, 900);
+}
+async function workFlush() {
+  if (wWriting || !wDirty) return;
+  const target = wref ? d => wref.set(d) : (fb.wref && fb.mods) ? d => fb.mods.fs.setDoc(fb.wref, d) : null;
+  if (!target) { wDirty = false; return; }
+  wWriting = true; wDirty = false;
+  try {
+    const data = JSON.parse(JSON.stringify(work));
+    if (JSON.stringify(data).length > 900000) throw new Error('too big');
+    await target(data);
+  } catch (e) { flash('padSaved', e.message === 'too big' ? 'Your notes are too big to sync. Trim a few and they will sync again.' : "Couldn't sync notes just now. They're kept in this browser."); }
+  wWriting = false;
+  if (wDirty) workFlush();
+}
+function onWorkSnap(exists, data, pending, fromCache) {
+  if (pending || wDirty || wWriting) return;
+  const remote = exists ? cleanWork(data) : emptyWork(), m = mergeWork(work, remote);
+  if (canon(m) !== canon(work)) { work = m; writeWork(); applyWorkToDom(); }
+  if (canon(m) !== canon(remote) && !fromCache) { wDirty = true; clearTimeout(wTimer); wTimer = setTimeout(workFlush, 300); }
+}
+function notesMarkdown() {
+  let md = '# Learning Star Map notes\n\n';
+  if (work.pad.t.trim()) md += '## Scratchpad\n\n' + work.pad.t.trim() + '\n\n';
+  SKY.forEach(c => {
+    const ks = c.stars.map((s, i) => c.id + '-' + i).filter(k => noteOf(k).trim() || linkOf(k).trim());
+    if (!ks.length) return;
+    md += '## ' + c.name + '\n\n';
+    ks.forEach(k => {
+      md += '### ' + ALL.get(k).s + (lit.has(k) ? ' (lit)' : '') + '\n\n';
+      if (noteOf(k).trim()) md += noteOf(k).trim() + '\n\n';
+      if (linkOf(k).trim()) md += 'Code: ' + linkOf(k).trim() + '\n\n';
+    });
+  });
+  return md;
+}
 
 let ref = null, writing = false, dirty = false, saveTimer = null;
 function schedule() { dirty = true; clearTimeout(saveTimer); saveTimer = setTimeout(flush, 800); }
 async function flush() {
   if (!ref || writing || !dirty) return;
   writing = true; dirty = false;
-  try { await ref.set({lit: [...lit], updated: Date.now()}); }
+  try { await ref.set({lit: [...lit], review, updated: Date.now()}); }
   catch (e) { ref = null; note('Saving to your account is off right now. Your stars are kept in this browser.'); }
   writing = false;
   if (dirty) flush();
 }
+function save() { writeLocal(); store.set(STAMP, String(Date.now())); renderAll(); schedule(); fbSchedule(); }
 function toggle(k) {
   if (!ALL.has(k)) return;
-  if (lit.has(k)) { lit.delete(k); popId = null; }
-  else { lit.add(k); popId = k; note(''); }
-  writeLocal(); store.set(STAMP, String(Date.now())); renderAll(); schedule(); fbSchedule();
+  if (lit.has(k)) { lit.delete(k); delete review[k]; popId = null; logAct(k, 'dim'); }
+  else { lit.add(k); review[k] = {n: 0, at: Date.now()}; popId = k; lastC = ALL.get(k).c.id; note(''); logAct(k, 'lit'); }
+  shuffle = 0; save(); workChanged(null);
+}
+function revisit(k, ok) {
+  if (!lit.has(k)) return;
+  const n = review[k] ? review[k].n : 0;
+  review[k] = {n: ok ? Math.min(n + 1, GAPS.length - 1) : 0, at: Date.now()};
+  popId = null; logAct(k, ok ? 'clear' : 'fuzzy'); save(); workChanged(null);
 }
 
 $('cards').addEventListener('click', e => {
   const l = e.target.closest('[data-light]');
   if (l) { toggle(l.dataset.light); return; }
+  const r = e.target.closest('[data-rv]');
+  if (r) { revisit(r.dataset.rv, r.dataset.ok === '1'); return; }
+  const g = e.target.closest('[data-goto]');
+  if (g) { selected = null; select(g.dataset.goto, 'center'); return; }
+  if (selected && e.target.closest('#detail a[href*="/upload/main/"]')) { if (logAct(selected, 'code')) workChanged(null); return; }
+  if (e.target.closest('[data-setrepo]')) { const r = $('repoIn'); r.scrollIntoView({block: 'center', behavior: smooth()}); r.focus({preventScroll: true}); return; }
   const b = e.target.closest('.chip');
   if (b) select(b.dataset.id);
 });
 sky.addEventListener('click', e => { const t = e.target.closest('.hit'); if (t) { selected = null; select(t.dataset.id, 'center'); } });
+$('cards').addEventListener('input', e => {
+  const n = e.target.closest('[data-note]');
+  if (n) { work.notes[n.dataset.note] = {t: n.value, at: Date.now()}; if (n.value.trim()) logAct(n.dataset.note, 'note'); workChanged('noteSaved'); return; }
+  const l = e.target.closest('[data-link]');
+  if (l) { work.links[l.dataset.link] = {u: l.value.trim(), at: Date.now()}; workChanged('noteSaved'); }
+});
+$('cards').addEventListener('change', e => { const l = e.target.closest('[data-link]'); if (l) { if (isLink(l.value.trim()) && logAct(l.dataset.link, 'link')) workChanged(null); renderCards(); } });
+$('padIn').value = work.pad.t;
+$('repoIn').value = work.repo.v;
+$('padIn').addEventListener('input', () => { work.pad = {t: $('padIn').value, at: Date.now()}; workChanged('padSaved'); });
+$('repoIn').addEventListener('input', () => { work.repo = {v: $('repoIn').value.trim(), at: Date.now()}; workChanged('padSaved'); renderRepo(); });
+$('noteSearch').addEventListener('input', renderNotes);
+$('noteList').addEventListener('click', e => { const o = e.target.closest('[data-open]'); if (o) { selected = null; select(o.dataset.open, 'center'); } });
+$('copyNotes').addEventListener('click', async () => {
+  try { await navigator.clipboard.writeText(notesMarkdown()); flash('copyMsg', 'Copied. Paste it into a README or a doc.'); }
+  catch (e) { flash('copyMsg', "Your browser blocked copying. Try Download, or copy from each star."); }
+});
+$('dlNotes').addEventListener('click', () => {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([notesMarkdown()], {type: 'text/markdown'}));
+  a.download = 'star-map-notes.md'; document.body.append(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+});
+renderRepo();
+$('calGrid').addEventListener('click', e => { const d = e.target.closest('[data-day]'); if (d) { calSel = d.dataset.day; renderCalendar(); } });
+$('calDay').addEventListener('click', e => { const o = e.target.closest('[data-open]'); if (o) { selected = null; select(o.dataset.open, 'center'); } });
+const calGo = n => { calM = new Date(calM.getFullYear(), calM.getMonth() + n, 1); renderCalendar(); };
+$('calPrev').addEventListener('click', () => calGo(-1));
+$('calNext').addEventListener('click', () => calGo(1));
+$('calToday').addEventListener('click', () => { const d = new Date(); calM = new Date(d.getFullYear(), d.getMonth(), 1); calSel = dayKey(Date.now()); renderCalendar(); });
+$('picks').addEventListener('click', e => { const p = e.target.closest('[data-open]'); if (p) { selected = null; select(p.dataset.open, 'center'); } });
 $('surprise').addEventListener('click', () => {
-  const dark = [...ALL.keys()].filter(k => !lit.has(k));
-  if (!dark.length) { note('Every star is lit. Time to draw a new constellation.'); return; }
-  const k = dark[Math.floor(Math.random() * dark.length)], it = ALL.get(k);
-  statusEl.innerHTML = '';
-  statusEl.append('How about ', Object.assign(document.createElement('b'), {textContent: it.s}), ` from ${it.c.name}?`);
-  selected = null;
-  select(k, 'center');
+  shuffle++; renderNext();
+  $('picks').scrollIntoView({block: 'nearest', behavior: smooth()});
 });
 
 async function connect() {
@@ -343,13 +846,15 @@ async function connect() {
   const uid = user ? await user.id() : null;
   if (!db || !uid) { note('Your stars are kept in this browser.'); return; }
   ref = db.doc('data/users/' + uid + '/starmap');
+  wref = db.doc('data/users/' + uid + '/starmap-work');
+  wref.onSnapshot(s => onWorkSnap(s.exists, s.exists ? s.data() : null, s.metadata.hasPendingWrites, s.metadata.fromCache), () => { wref = null; });
   const wait = setTimeout(() => note("Can't reach your saved stars yet, so this shows this browser's copy."), 10000);
   ref.onSnapshot(s => {
     if (!s.metadata.fromCache) { clearTimeout(wait); if (statusEl.textContent.startsWith("Can't")) note(''); }
     if (s.metadata.hasPendingWrites || dirty || writing) return;
     if (s.exists) {
       const d = s.data();
-      if (Array.isArray(d.lit)) { lit = new Set(d.lit.filter(x => typeof x === 'string' && ALL.has(x))); popId = null; writeLocal(); renderAll(); }
+      if (Array.isArray(d.lit)) { lit = new Set(d.lit.filter(x => typeof x === 'string' && ALL.has(x))); review = cleanReview(d.review); tidyReview(); popId = null; writeLocal(); renderAll(); }
     } else if (!s.metadata.fromCache && lit.size) { schedule(); }
   }, () => { clearTimeout(wait); ref = null; note('Saving to your account is off right now. Your stars are kept in this browser.'); });
 }
@@ -372,7 +877,7 @@ const FIREBASE_CONFIG = {
 };
 const MAP_ID = 'learning-star-map', MAP_NAME = 'Learning Star Map';
 const FB_SDK = 'https://www.gstatic.com/firebasejs/13.4.0/';
-const fb = {mods: null, auth: null, db: null, user: null, ref: null, unsub: null, joining: false, dirty: false, timer: null};
+const fb = {mods: null, auth: null, db: null, user: null, ref: null, unsub: null, wref: null, wunsub: null, joining: false, dirty: false, timer: null};
 
 function fbState(kind, msg) {
   const st = $('syncState'), b = $('syncBtn');
@@ -392,7 +897,7 @@ function fbErr(e) {
 function fbRecord() {
   const stars = {};
   for (const k of ALL.keys()) stars[k] = lit.has(k) ? 1 : 0;
-  return {name: MAP_NAME, stars, litCount: lit.size, updated: Number(store.get(STAMP)) || Date.now()};
+  return {name: MAP_NAME, stars, litCount: lit.size, review, updated: Number(store.get(STAMP)) || Date.now()};
 }
 async function fbPush() {
   if (!fb.ref) return;
@@ -404,27 +909,31 @@ function fbSchedule() {
   if (!fb.ref) return;
   fb.dirty = true; clearTimeout(fb.timer); fb.timer = setTimeout(fbPush, 700);
 }
-function fbApply(set, t) {
-  lit = set; popId = null; writeLocal(); store.set(STAMP, String(t)); renderAll();
+function fbApply(set, rv, t) {
+  lit = set; review = rv; tidyReview(); popId = null; writeLocal(); store.set(STAMP, String(t)); renderAll();
 }
 function fbListen(uid) {
   const fs = fb.mods.fs;
   if (fb.unsub) fb.unsub();
+  if (fb.wunsub) fb.wunsub();
+  fb.wref = fs.doc(fb.db, 'users', uid, 'starmaps', MAP_ID + '-work');
+  fb.wunsub = fs.onSnapshot(fb.wref, snap => onWorkSnap(snap.exists(), snap.exists() ? snap.data() : null, snap.metadata.hasPendingWrites, false), () => { fb.wunsub = null; });
   fb.ref = fs.doc(fb.db, 'users', uid, 'starmaps', MAP_ID);
   fb.unsub = fs.onSnapshot(fb.ref, snap => {
     if (snap.metadata.hasPendingWrites || fb.dirty) return;
     if (!snap.exists()) { fb.joining = false; fbPush(); return; }
     const d = snap.data() || {}, st = d.stars && typeof d.stars === 'object' ? d.stars : {};
-    const remote = new Set(Object.keys(st).filter(k => st[k] === 1 && ALL.has(k)));
+    const remote = new Set(Object.keys(st).filter(k => st[k] === 1 && ALL.has(k))), rRev = cleanReview(d.review);
     const rT = Number(d.updated) || 0, lT = Number(store.get(STAMP)) || 0;
-    const same = remote.size === lit.size && [...remote].every(k => lit.has(k));
     if (fb.joining) {
       fb.joining = false;
-      const merged = new Set([...remote, ...lit]);
-      if (merged.size !== remote.size) { fbApply(merged, Date.now()); fbPush(); return; }
-      if (!same) fbApply(merged, rT || Date.now());
-    } else if (rT >= lT) { if (!same) fbApply(remote, rT); else store.set(STAMP, String(rT)); }
-    else { fbPush(); return; }
+      const merged = new Set([...remote, ...lit]), mRev = Object.assign({}, rRev);
+      for (const k of Object.keys(review)) if (!mRev[k] || review[k].at > mRev[k].at) mRev[k] = review[k];
+      const changed = merged.size !== remote.size || Object.keys(mRev).some(k => !rRev[k] || rRev[k].at !== mRev[k].at || rRev[k].n !== mRev[k].n);
+      fbApply(merged, mRev, changed ? Date.now() : (rT || Date.now()));
+      if (changed) { fbPush(); return; }
+    } else if (rT > lT) fbApply(remote, rRev, rT);
+    else if (rT < lT) { fbPush(); return; }
     fbState('ok');
   }, e => { fb.unsub = null; fbErr(e); });
 }
@@ -445,6 +954,7 @@ async function fbSignIn() {
   }
 }
 async function fbStart() {
+  $('dlNotes').hidden = false;
   try { navigator.storage && navigator.storage.persist && navigator.storage.persist().catch(() => {}); } catch (e) {}
   if (!FIREBASE_CONFIG) { fbState('local'); return; }
   $('syncBtn').addEventListener('click', () => {
@@ -471,7 +981,8 @@ async function fbStart() {
       fbState('busy'); fbListen(u.uid);
     } else {
       if (fb.unsub) { fb.unsub(); fb.unsub = null; }
-      fb.ref = null; fb.joining = false; clearTimeout(fb.timer); fb.dirty = false;
+      if (fb.wunsub) { fb.wunsub(); fb.wunsub = null; }
+      fb.ref = null; fb.wref = null; fb.joining = false; clearTimeout(fb.timer); fb.dirty = false;
       fbState('off', wasIn && !first ? 'Signed out. Your stars are still here, saved in this browser.' : '');
     }
     first = false;
