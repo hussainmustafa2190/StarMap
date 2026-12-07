@@ -29,6 +29,10 @@ h1{font:700 clamp(34px,5vw,52px)/1.05 Sora,Inter,sans-serif;letter-spacing:-.02e
 .btn:focus-visible,.chip:focus-visible{outline:2px solid var(--ink);outline-offset:3px}
 .status{grid-column:1/-1;color:var(--mute);font-size:14px;min-height:1.4em;margin:0}
 .status b{color:var(--lit);font-weight:600}
+.sync{grid-column:1/-1;display:flex;flex-wrap:wrap;align-items:center;gap:4px 14px;font-size:14px;color:var(--mute);margin-top:-8px}
+.sync[hidden],.linkbtn[hidden]{display:none}
+.linkbtn{font:600 14px Inter,sans-serif;color:var(--lit);background:none;border:0;padding:10px 0;min-height:44px;cursor:pointer;text-decoration:underline;text-underline-offset:3px}
+.linkbtn:focus-visible{outline:2px solid var(--ink);outline-offset:3px}
 .sky{position:relative;height:clamp(340px,44vw,470px);background:linear-gradient(var(--sky),var(--bg))}
 .sky svg{position:absolute;inset:0;width:100%;height:100%;display:block}
 .sky svg text{paint-order:stroke;stroke:var(--sky);stroke-width:4px;font:600 14px Inter,sans-serif;fill:var(--mute)}
@@ -77,6 +81,7 @@ h1{font:700 clamp(34px,5vw,52px)/1.05 Sora,Inter,sans-serif;letter-spacing:-.02e
       <button class="btn" id="surprise" type="button">Surprise me</button>
     </div>
     <p class="status" id="status" aria-live="polite"></p>
+    <div class="sync" id="sync" hidden><span id="syncState" aria-live="polite"></span><button class="linkbtn" id="syncBtn" type="button" hidden></button></div>
   </div>
 </header>
 
@@ -205,6 +210,11 @@ let selected = null;
 const KEY = 'learning-star-map-lit';
 const readLocal = () => { try { return JSON.parse(localStorage.getItem(KEY) || '[]').filter(x => ALL.has(x)); } catch (e) { return []; } };
 const writeLocal = () => { try { localStorage.setItem(KEY, JSON.stringify([...lit])); } catch (e) {} };
+const store = {
+  get: k => { try { return localStorage.getItem(k); } catch (e) { return null; } },
+  set: (k, v) => { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, v); } catch (e) {} }
+};
+const STAMP = 'learning-star-map-updated', JOIN = 'learning-star-map-join';
 let lit = new Set(readLocal());
 let popId = null;
 const $ = id => document.getElementById(id);
@@ -306,7 +316,7 @@ function toggle(k) {
   if (!ALL.has(k)) return;
   if (lit.has(k)) { lit.delete(k); popId = null; }
   else { lit.add(k); popId = k; note(''); }
-  writeLocal(); renderAll(); schedule();
+  writeLocal(); store.set(STAMP, String(Date.now())); renderAll(); schedule(); fbSchedule();
 }
 
 $('cards').addEventListener('click', e => {
@@ -328,7 +338,7 @@ $('surprise').addEventListener('click', () => {
 
 async function connect() {
   const c = window.claude;
-  if (!c || typeof c.use !== 'function') { note('Your stars are kept in this browser.'); return; }
+  if (!c || typeof c.use !== 'function') { fbStart(); return; }
   const [db, user] = await Promise.all([c.use('db'), c.use('user')]);
   const uid = user ? await user.id() : null;
   if (!db || !uid) { note('Your stars are kept in this browser.'); return; }
@@ -342,6 +352,130 @@ async function connect() {
       if (Array.isArray(d.lit)) { lit = new Set(d.lit.filter(x => typeof x === 'string' && ALL.has(x))); popId = null; writeLocal(); renderAll(); }
     } else if (!s.metadata.fromCache && lit.size) { schedule(); }
   }, () => { clearTimeout(wait); ref = null; note('Saving to your account is off right now. Your stars are kept in this browser.'); });
+}
+
+/* ---- Saving to Firebase: used when the page runs outside Claude, e.g. on GitHub Pages ----
+   Database layout (Cloud Firestore), one record per star map:
+     users/<your Google account id>/starmaps/learning-star-map
+       name:     "Learning Star Map"
+       stars:    { "physics-0": 1, "math-0": 0, ... }   1 = lit, 0 = not lit
+       litCount: how many are lit
+       updated:  when it last changed (milliseconds)
+   Paste the firebaseConfig from the Firebase console between the braces below. */
+const FIREBASE_CONFIG = {
+  apiKey: "AIzaSyAaCqUZsTxoRJ0ICXEotc4tmsI16W1GaK8",
+  authDomain: "starmap-82138.firebaseapp.com",
+  projectId: "starmap-82138",
+  storageBucket: "starmap-82138.firebasestorage.app",
+  messagingSenderId: "323819747481",
+  appId: "1:323819747481:web:b555e51abbca28fae42008"
+};
+const MAP_ID = 'learning-star-map', MAP_NAME = 'Learning Star Map';
+const FB_SDK = 'https://www.gstatic.com/firebasejs/13.4.0/';
+const fb = {mods: null, auth: null, db: null, user: null, ref: null, unsub: null, joining: false, dirty: false, timer: null};
+
+function fbState(kind, msg) {
+  const st = $('syncState'), b = $('syncBtn');
+  $('sync').hidden = false;
+  const set = (text, btn, act) => { st.textContent = text; b.textContent = btn || ''; b.hidden = !btn; b.dataset.act = act || ''; };
+  if (kind === 'local') set('Your stars are saved in this browser only.');
+  else if (kind === 'off') set(msg || 'Your stars are saved in this browser only.', 'Sign in with Google to keep them lit everywhere', 'signin');
+  else if (kind === 'busy') set('Connecting to your saved stars\u2026');
+  else if (kind === 'ok') set('Saved to your account' + (fb.user && fb.user.email ? ' (' + fb.user.email + ')' : '') + '. Your stars stay lit on every device.', 'Sign out', 'signout');
+  else if (kind === 'net') set(msg || "Couldn't reach your saved stars just now. They're safe in this browser and will sync when you're back online.", 'Try again', 'retry');
+}
+function fbErr(e) {
+  const code = (e && e.code) || '';
+  if (code === 'permission-denied') fbState('net', 'The database refused to save. Check the Firestore rules in the Firebase console.');
+  else fbState('net');
+}
+function fbRecord() {
+  const stars = {};
+  for (const k of ALL.keys()) stars[k] = lit.has(k) ? 1 : 0;
+  return {name: MAP_NAME, stars, litCount: lit.size, updated: Number(store.get(STAMP)) || Date.now()};
+}
+async function fbPush() {
+  if (!fb.ref) return;
+  fb.dirty = false; clearTimeout(fb.timer);
+  try { await fb.mods.fs.setDoc(fb.ref, fbRecord()); if (!fb.dirty) fbState('ok'); }
+  catch (e) { fbErr(e); }
+}
+function fbSchedule() {
+  if (!fb.ref) return;
+  fb.dirty = true; clearTimeout(fb.timer); fb.timer = setTimeout(fbPush, 700);
+}
+function fbApply(set, t) {
+  lit = set; popId = null; writeLocal(); store.set(STAMP, String(t)); renderAll();
+}
+function fbListen(uid) {
+  const fs = fb.mods.fs;
+  if (fb.unsub) fb.unsub();
+  fb.ref = fs.doc(fb.db, 'users', uid, 'starmaps', MAP_ID);
+  fb.unsub = fs.onSnapshot(fb.ref, snap => {
+    if (snap.metadata.hasPendingWrites || fb.dirty) return;
+    if (!snap.exists()) { fb.joining = false; fbPush(); return; }
+    const d = snap.data() || {}, st = d.stars && typeof d.stars === 'object' ? d.stars : {};
+    const remote = new Set(Object.keys(st).filter(k => st[k] === 1 && ALL.has(k)));
+    const rT = Number(d.updated) || 0, lT = Number(store.get(STAMP)) || 0;
+    const same = remote.size === lit.size && [...remote].every(k => lit.has(k));
+    if (fb.joining) {
+      fb.joining = false;
+      const merged = new Set([...remote, ...lit]);
+      if (merged.size !== remote.size) { fbApply(merged, Date.now()); fbPush(); return; }
+      if (!same) fbApply(merged, rT || Date.now());
+    } else if (rT >= lT) { if (!same) fbApply(remote, rT); else store.set(STAMP, String(rT)); }
+    else { fbPush(); return; }
+    fbState('ok');
+  }, e => { fb.unsub = null; fbErr(e); });
+}
+async function fbSignIn() {
+  const a = fb.mods.auth, provider = new a.GoogleAuthProvider();
+  fb.joining = true;
+  try { await a.signInWithPopup(fb.auth, provider); }
+  catch (e) {
+    const code = (e && e.code) || '';
+    if (code === 'auth/popup-blocked' || code === 'auth/operation-not-supported-in-this-environment') {
+      store.set(JOIN, '1');
+      try { await a.signInWithRedirect(fb.auth, provider); return; } catch (e2) { e = e2; }
+    }
+    fb.joining = false;
+    if (code === 'auth/popup-closed-by-user' || code === 'auth/cancelled-popup-request') fbState('off');
+    else if (code === 'auth/unauthorized-domain') fbState('off', "Firebase doesn't know this website yet. Add it under Authentication \u2192 Settings \u2192 Authorized domains.");
+    else fbState('net', "Couldn't sign in just now. Your stars are safe in this browser.");
+  }
+}
+async function fbStart() {
+  try { navigator.storage && navigator.storage.persist && navigator.storage.persist().catch(() => {}); } catch (e) {}
+  if (!FIREBASE_CONFIG) { fbState('local'); return; }
+  $('syncBtn').addEventListener('click', () => {
+    const act = $('syncBtn').dataset.act;
+    if (act === 'signin') fbSignIn();
+    else if (act === 'signout') fb.mods.auth.signOut(fb.auth);
+    else if (act === 'retry') { if (!fb.mods) fbStart(); else if (fb.user) { fbState('busy'); fbListen(fb.user.uid); } else fbState('off'); }
+  });
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden' && fb.dirty) fbPush(); });
+  fbState('busy');
+  if (!fb.mods) {
+    try {
+      const [app, auth, fs] = await Promise.all(['firebase-app.js', 'firebase-auth.js', 'firebase-firestore.js'].map(f => import(FB_SDK + f)));
+      const a = app.initializeApp(FIREBASE_CONFIG);
+      fb.auth = auth.getAuth(a); fb.db = fs.getFirestore(a); fb.mods = {auth, fs};
+    } catch (e) { fbState('net', "Couldn't load the sign-in tools just now. Your stars are safe in this browser."); return; }
+  }
+  let first = true;
+  fb.mods.auth.onAuthStateChanged(fb.auth, u => {
+    const wasIn = !!fb.user;
+    fb.user = u;
+    if (u) {
+      if (store.get(JOIN)) { fb.joining = true; store.set(JOIN, null); }
+      fbState('busy'); fbListen(u.uid);
+    } else {
+      if (fb.unsub) { fb.unsub(); fb.unsub = null; }
+      fb.ref = null; fb.joining = false; clearTimeout(fb.timer); fb.dirty = false;
+      fbState('off', wasIn && !first ? 'Signed out. Your stars are still here, saved in this browser.' : '');
+    }
+    first = false;
+  });
 }
 
 renderAll();
