@@ -1,0 +1,352 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Learning Star Map</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday, personal learning with no pressure
+   IDEA a night sky over a salt marsh: every topic is a star you light when it clicks
+   PICTURE full-width sky of six constellations, lit stars glowing like fireflies, marsh grass below
+   COLOUR night marsh green-black ground, pale ink, firefly lime for lit, muted sage for unlit
+   TYPE Sora display + Inter text
+   LAYOUT laptop: title row, sky band full width, then three columns of constellation cards; phone: title, sky, one column */
+:root{color-scheme:dark;--bg:#0b1c18;--sky:#0f2722;--card:#12302a;--ink:#eef6e9;--mute:#a7bfb3;--dim:#5d7d71;--line:#2a4a40;--lit:#d4f76a;--grass:#06120e}
+*{box-sizing:border-box;min-width:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip;margin:0}
+.band{padding-block:clamp(24px,3.5vw,48px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1240px;margin:0 auto}
+header .wrap{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:20px 32px;align-items:end}
+h1{font:700 clamp(34px,5vw,52px)/1.05 Sora,Inter,sans-serif;letter-spacing:-.02em;margin:0 0 10px}
+.sub{color:var(--mute);margin:0;max-width:60ch}
+.tally{text-align:right}
+.big{font:700 clamp(40px,6vw,64px)/1 Sora,Inter,sans-serif;color:var(--lit);font-variant-numeric:tabular-nums}
+.tally small{display:block;color:var(--mute);font-size:15px;margin-top:4px}
+.btn{font:600 15px Inter,sans-serif;color:#0b1c18;background:var(--lit);border:0;border-radius:999px;padding:12px 20px;min-height:44px;cursor:pointer;margin-top:12px}
+.btn:hover{filter:brightness(1.08)}
+.btn:focus-visible,.chip:focus-visible{outline:2px solid var(--ink);outline-offset:3px}
+.status{grid-column:1/-1;color:var(--mute);font-size:14px;min-height:1.4em;margin:0}
+.status b{color:var(--lit);font-weight:600}
+.sky{position:relative;height:clamp(340px,44vw,470px);background:linear-gradient(var(--sky),var(--bg))}
+.sky svg{position:absolute;inset:0;width:100%;height:100%;display:block}
+.sky svg text{paint-order:stroke;stroke:var(--sky);stroke-width:4px;font:600 14px Inter,sans-serif;fill:var(--mute)}
+.hit{fill:transparent;cursor:pointer}
+.halo{transform-box:fill-box;transform-origin:center}
+.pop{animation:pop .7s ease-out}
+@keyframes pop{from{transform:scale(.3);opacity:.2}50%{transform:scale(1.6);opacity:1}to{transform:scale(1);opacity:1}}
+.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px 18px 20px}
+.card h2{font:600 20px/1.2 Sora,Inter,sans-serif;margin:0;display:flex;justify-content:space-between;gap:12px;align-items:baseline}
+.card h2 span{font:500 14px Inter,sans-serif;color:var(--lit);white-space:nowrap}
+.card p{color:var(--mute);font-size:15px;margin:6px 0 14px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{font:500 14px/1.2 Inter,sans-serif;color:var(--ink);background:transparent;border:1px solid var(--line);border-radius:999px;padding:9px 13px 9px 11px;min-height:40px;cursor:pointer;display:inline-flex;align-items:center;gap:8px;text-align:left}
+.chip::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--dim);flex:none}
+.chip:hover{border-color:var(--mute)}
+.chip[data-lit=true]{background:color-mix(in srgb,var(--lit) 16%,transparent);border-color:var(--lit)}
+.chip[data-lit=true]::before{background:var(--lit);box-shadow:0 0 0 4px color-mix(in srgb,var(--lit) 25%,transparent)}
+.chip[aria-expanded=true]{border-color:var(--ink);box-shadow:0 0 0 3px color-mix(in srgb,var(--ink) 30%,transparent)}
+.detail{margin-top:14px;padding:16px;border-radius:12px;background:color-mix(in srgb,var(--lit) 7%,var(--card));border:1px solid color-mix(in srgb,var(--lit) 40%,var(--line))}
+.detail h3{font:600 17px/1.3 Sora,Inter,sans-serif;margin:0 0 10px}
+.detail ul{list-style:none;padding:0;margin:0 0 14px;display:grid;gap:8px}
+.detail li{display:flex;gap:10px;align-items:baseline;font-size:15px}
+.detail li::before{content:"";flex:none;width:0;height:0;border-left:8px solid var(--lit);border-top:5px solid transparent;border-bottom:5px solid transparent;transform:translateY(1px)}
+.detail a{color:var(--ink);text-decoration:underline;text-decoration-color:color-mix(in srgb,var(--lit) 55%,transparent);text-underline-offset:3px}
+.detail a:hover{color:var(--lit)}
+.detail p{margin:0 0 14px}
+.detail .btn{margin-top:0}
+.btn.ghost{background:transparent;color:var(--lit);border:1px solid var(--lit)}
+.foot{color:var(--mute);font-size:14px;padding-top:0}
+@media(max-width:900px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:600px){header .wrap{grid-template-columns:1fr}.tally{text-align:left;display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}.tally small{display:inline}.btn{margin-top:0}.grid{grid-template-columns:1fr}}
+@media(prefers-reduced-motion:reduce){.pop{animation:none}}
+</style>
+</head>
+<body>
+<header class="band">
+  <div class="wrap">
+    <div>
+      <h1>Learning Star Map</h1>
+      <p class="sub">No deadlines, no targets. Wander anywhere, and light a star whenever something clicks. Each one is a 10 to 60 minute bite: light it when you understand it, not when it's perfect.</p>
+    </div>
+    <div class="tally">
+      <div class="big" id="count">0</div>
+      <small id="countLabel">Your first star is waiting</small>
+      <button class="btn" id="surprise" type="button">Surprise me</button>
+    </div>
+    <p class="status" id="status" aria-live="polite"></p>
+  </div>
+</header>
+
+<div class="sky" id="sky" role="img" aria-label="Nine constellations of learning topics. Lit stars are the ones you have explored."></div>
+
+<main class="band"><div class="wrap grid" id="cards"></div></main>
+<p class="band foot"><span class="wrap" style="display:block">Tap a topic, or a star in the sky, to see where to learn it. Light the star when it clicks.</span></p>
+
+<script>
+{
+const SKY = [
+  {id:'math', name:'Math', note:'The math each model needs, learned right before you need it.', stars:['Vectors and dot products','Matrices as transformations','Eigenvalues and eigenvectors','SVD','Derivatives and the chain rule','Gradients and Jacobians','Probability and Bayes','Distributions and likelihood','Gradient descent','Convolution and Fourier','Differential equations: decay and diffusion','PDE basics: sediment and water flow']},
+  {id:'physics', name:'Physics', note:'How water, heat and light move: the physics under every marsh and every satellite image.', stars:["Forces and Newton's laws",'Energy and conservation','Fluids: pressure, flow and Bernoulli','Navier–Stokes, the big picture','Heat and thermodynamics','Diffusion and advection','Waves and tides','Light and the electromagnetic spectrum','Blackbody radiation and thermal sensing',"Earth's energy balance",'Sediment transport']},
+  {id:'models', name:'Models by hand', note:'Derive it on paper, code it in NumPy, check it against PyTorch, try it on marsh imagery, push it to GitHub.', stars:['Linear regression','Logistic regression','k-nearest neighbours','Naive Bayes','PCA','Decision tree','Random forest','Gradient boosting','SVM','k-means','Gaussian mixture (EM)','MLP with backprop','SGD, momentum, Adam','CNN layer by hand','ResNet','U-Net','RNN and LSTM','Transformer','Vision Transformer','Autoencoder and VAE','GAN','Diffusion model','Graph neural network','Physics-informed network']},
+  {id:'sciml', name:"Physics-informed AI", note:"AI that respects the physics. This is the heart of AI in geoscience.", stars:["Physics + ML, the big picture","Finite differences: solving PDEs by computer","Hybrid models: physics plus an ML correction","Neural ODEs","Equation discovery (SINDy)","Neural operators: FNO","DeepONet","Build one: FNO on a simple PDE","AI weather models (GraphCast, GenCast)","Earth foundation models (Prithvi)"]},
+  {id:'robots', name:"Physical AI", note:"AI that senses and acts: robots, drones, self-driving.", stars:["How robots move: configuration space","Kinematics: forward and inverse","Robot dynamics","Feedback control and PID","Optimal control (LQR)","Sensor fusion and the Kalman filter","SLAM: mapping while moving","Reinforcement learning basics","Deep RL: from Q-learning to PPO","Simulating robots in MuJoCo","Sim-to-real","Robot foundation models (VLAs)","Drones for field mapping"]},
+  {id:'imagery', name:'Imagery', note:'One small project per sensor, all on free data.', stars:['Aerial RGB and NIR (NAIP)','Multispectral satellite (Sentinel-2, Landsat)','Lidar and elevation models','Radar (Sentinel-1 SAR)','Hyperspectral (NASA EMIT)','Thermal (Landsat)','Combine two sensors']},
+  {id:'chem', name:'Chemistry', note:'Wetland chemistry runs on redox and carbon.', stars:['Atoms, bonds, reactions','Equilibrium','Acids, bases and pH','Redox','Carbonate chemistry: CO₂ in water','Isotopes and dating']},
+  {id:'bio', name:'Biology', note:'What lives in a marsh, and how it builds the marsh.', stars:['Photosynthesis','Marsh grasses','Microbes and decomposition','Methane and sulfate reduction','Marsh zonation and food webs','How marshes build up']},
+  {id:'research', name:'Research', note:'MarshNet out the door, and the next idea taking shape.', stars:["Read Dr. Wang's papers",'MarshNet: rerun baselines with seeds','MarshNet: claims match the ablation','MarshNet: limitations written','MarshNet: submitted and on arXiv','MarshNet: code released','Paper #2: idea chosen']}
+];
+const v = id => 'https://www.youtube.com/watch?v=' + id, p = id => 'https://www.youtube.com/playlist?list=' + id;
+const PAPER = ['How to write a great research paper', v('WP-FkUaOcOM')];
+const GEN = ['MIT 6.S191: Deep generative modeling', v('SdTZAMDKrNY')];
+const CCAI = ['Climate Change AI: Tackling climate change with ML', v('iYVXVA1viPc')];
+const REDOX = ['Overview of wetland soil redox', v('bV0zpP7Ko-g')];
+const LINKS = {
+  'Vectors and dot products': [['3Blue1Brown: Vectors', v('fNk_zzaMoSs')], ['3Blue1Brown: Dot products and duality', v('LyGKycYT2v0')], ['Playlist: Essence of linear algebra', p('PLZHQObOWTQDPD3MizzM2xVFitgF8hE_ab')]],
+  'Matrices as transformations': [['3Blue1Brown: Linear transformations and matrices', v('kYB8IZa5AuE')], ['Playlist: MIT 18.06 Linear Algebra, Gilbert Strang', p('PLE7DDD91010BC51F8')]],
+  'Eigenvalues and eigenvectors': [['3Blue1Brown: Eigenvectors and eigenvalues', v('PFDu9oVAE-g')]],
+  'SVD': [['Steve Brunton: SVD overview', v('gXbThCXjZFM')], ['Playlist: Steve Brunton, SVD series', p('PLMrJAkhIeNNSVjnsviglFoY2nXildDCcv')]],
+  'Derivatives and the chain rule': [['3Blue1Brown: Visualizing the chain rule', v('YG15m2VwSjA')], ['Playlist: Essence of calculus', p('PLZHQObOWTQDMsr9K-rj53DwVRMYO3t5Yr')]],
+  'Gradients and Jacobians': [['Khan Academy: The gradient', v('U7HQ_G_N6vo')], ['Khan Academy: The Jacobian matrix', v('bohL918kXQk')]],
+  'Probability and Bayes': [['Harvard Stat 110: Conditional probability', v('P7NE4WF8j-Q')], ["StatQuest: Bayes' theorem", v('9wCnvr7Xw4E')], ['Playlist: Harvard Stat 110, full course', p('PL2SOU6wwxB0uwwH80KTQ6ht66KWxbzTIo')]],
+  'Distributions and likelihood': [['StatQuest: Probability is not likelihood', v('pYxNSUDSFH4')], ['StatQuest: Maximum likelihood', v('XepXtl9YKwc')]],
+  'Gradient descent': [['3Blue1Brown: Gradient descent, how neural networks learn', v('IHZwWFHWa-w')]],
+  'Convolution and Fourier': [['3Blue1Brown: But what is a convolution?', v('KuXjwB4LzSA')], ['3Blue1Brown: But what is the Fourier transform?', v('spUNpyF58BY')]],
+  'Differential equations: decay and diffusion': [["3Blue1Brown: Differential equations, a tourist's guide", v('p_di4Zn4wz4')], ['3Blue1Brown: Solving the heat equation', v('ToIXSwZ1pJU')]],
+  'PDE basics: sediment and water flow': [['3Blue1Brown: But what is a partial differential equation?', v('ly4S0oi3Yz8')], ['3Blue1Brown: Fourier series, from heat flow to circles', v('r6sGWTCMz2k')]],
+  "Forces and Newton's laws": [["Newton's laws of motion, a quick overview", v('kWMd_OIu7H4')], ['Playlist: Crash Course Physics', p('PL8dPuuaLjXtN0ge7yDk_UA0ldZJdhwkoV')]],
+  'Energy and conservation': [['Crash Course Physics #9: Work, energy and power', v('w4QFJb9a8vo')]],
+  'Fluids: pressure, flow and Bernoulli': [['Crash Course Physics #15: Fluids in motion', v('fJefjG3xhW0')], ['Bernoulli: how speed and pressure trade off', v('zPqoRMuoVPM')]],
+  'Navier–Stokes, the big picture': [['Steve Brunton: Why Navier-Stokes pushes math and physics to the edge', v('PsWR1rQEWYo')], ['Steve Brunton: Introduction to fluid mechanics', v('DQ7rAG_gBEA')]],
+  'Heat and thermodynamics': [['Crash Course Engineering #9: The first and zeroth laws of thermodynamics', v('fSEFfWf2au0')], ['Crash Course Engineering #14: Heat transfer', v('YK7G6l_K6sA')]],
+  'Diffusion and advection': [['The advection-diffusion equation, derived (Imperial College)', v('MsTglR6Kqpg')], ['3Blue1Brown: Solving the heat equation', v('ToIXSwZ1pJU')]],
+  'Waves and tides': [['MIT 8.03: Traveling waves', v('SnNmbVH5DAM')], ['How the tides really work (Waterlust)', v('bPhhYhN0FAc')], ['Tides explained: spring and neap tides', v('M3hAhNsyf7k')]],
+  'Light and the electromagnetic spectrum': [['Crash Course Physics #39: Light is waves', v('IRBfpBPELmE')], ['Mapping the invisible: intro to spectral remote sensing', v('3iaFzafWJQE')]],
+  'Blackbody radiation and thermal sensing': [['What is blackbody radiation? Explained simply', v('BBwULYIOkfk')], ["Blackbody radiation and Wien's law", v('yCNcbkLFTFs')]],
+  "Earth's energy balance": [["NASA: Earth's energy budget model", v('aH98YVwvrl0')], ["Lecture: Solar radiation and Earth's energy balance", v('bk6mCWfVtbw')]],
+  'Sediment transport': [['Sediment transport: bedload, suspension and the Shields criterion', v('kKXd0dv6ae4')], ['Playlist: Sediment transport basics', p('PLF02560C499E2A9D4')], ['MIT: Fluid motions and sediment transport, lecture 1', v('XHeoQ0F6hYc')]],
+  "Physics + ML, the big picture": [["Steve Brunton: Physics-informed ML, a high-level overview", v('JoFW2uSd3Uo')], ["Steve Brunton: ML for scientific discovery (fluids)", v('vAilgoY1rPk')], ["Playlist: Physics-informed machine learning", p('PLMrJAkhIeNNQ0BaKuBKY43k4xMo6NSbBa')]],
+  "Finite differences: solving PDEs by computer": [["The finite difference method (1D)", v('to82dv2SX28')], ["Numerically solving partial differential equations", v('ZSNl5crAvsw')]],
+  "Hybrid models: physics plus an ML correction": [["Steve Brunton: Discrepancy modeling with physics-informed ML", v('7n7xaviepKM')]],
+  "Neural ODEs": [["Steve Brunton: Neural ODEs", v('nJphsM4obOk')], ["Patrick Kidger: Scientific modelling with neural ODEs", v('7QBLRzkMi4c')]],
+  "Equation discovery (SINDy)": [["SINDy: discovering equations from data", v('gSCa78TIldg')], ["PySINDy: the Python library", v('DvbbXX8Bd90')]],
+  "Neural operators: FNO": [["Neural operators: FNO and DeepONet, an overview", v('COEItKEZ-is')], ["ETH Zurich: Fourier neural operators (lecture)", v('K-ZAKqzptTE')], ["Zongyi Li: Solving PDEs from data", v('0Ve9xwNJO2o')]],
+  "DeepONet": [["Steve Brunton: Deep operator networks (DeepONet)", v('CDCyOHXDRcI')], ["Lu Lu: Learning operators with deep networks", v('HMj_wQotOmc')]],
+  "Build one: FNO on a simple PDE": [["Fourier neural operators in JAX, coded from scratch", v('74uwQsBTIVo')]],
+  "AI weather models (GraphCast, GenCast)": [["GraphCast: skillful medium-range weather forecasting (DeepMind talk)", v('lZlm1YSdQ9E')], ["GenCast explained: diffusion models for weather", v('9AA_QUjngPI')]],
+  "Earth foundation models (Prithvi)": [["Prithvi: the NASA and IBM geospatial foundation model", v('3vnyvRfx2-o')], ["Tutorial: crop classification with Prithvi on Sentinel-2", v('NJEqREC9y9Q')]],
+  "How robots move: configuration space": [["Modern Robotics, Course 1: Foundations of robot motion", v('zrDh66RQb-w')], ["Playlist: Modern Robotics, all videos", p('PLggLP4f-rq02vX0OQQ5vrCxbJrzamYDfx')]],
+  "Kinematics: forward and inverse": [["Modern Robotics, Course 2: Robot kinematics", v('-7o-OsEBHHY')], ["Forward kinematics, worked example", v('cKHsil0V6Qk')]],
+  "Robot dynamics": [["Modern Robotics, Course 3: Robot dynamics", v('6OBh7vFRCvA')]],
+  "Feedback control and PID": [["Brian Douglas: What is PID control?", v('aF_PLYw11K4')]],
+  "Optimal control (LQR)": [["Steve Brunton: Control Bootcamp overview", v('Pi7l8mMjYVE')], ["Playlist: Control Bootcamp", p('PLMrJAkhIeNNR20Mz-VpzgfQs5zrYi085m')]],
+  "Sensor fusion and the Kalman filter": [["Kalman filter for beginners, part 1", v('HCd-leV8OkU')], ["Steve Brunton: Kalman filter example", v('Lgq4R-F8SX8')]],
+  "SLAM: mapping while moving": [["Cyrill Stachniss: SLAM in 5 minutes", v('BuRCJ2fegcc')], ["Cyrill Stachniss: Introduction to SLAM", v('0I30M6yTklo')], ["Playlist: SLAM course", p('PLgnQpQtFTOGQrZ4O5QzbIHgl3b1JHimN_')]],
+  "Reinforcement learning basics": [["David Silver: Introduction to reinforcement learning", v('2pWv7GOvuf0')], ["Playlist: DeepMind x UCL RL course", p('PLqYmG7hTraZDM-OYHWgPebj2MfCFzFObQ')]],
+  "Deep RL: from Q-learning to PPO": [["Pieter Abbeel: MDPs and exact methods (L1)", v('2GwBez0D20A')], ["Pieter Abbeel: TRPO and PPO (L4)", v('KjWF8VIMGiY')]],
+  "Simulating robots in MuJoCo": [["MuJoCo workshop: simulate a robot arm", v('h3W5pSzrWO8')], ["MuJoCo: simulate an arm, then train a policy", v('g-N2cIdNpFo')]],
+  "Sim-to-real": [["Jie Tan (DeepMind): Robot locomotion from simulation to the real world", v('gM_EjJTq2F8')], ["NVIDIA: Sim-to-real with Isaac Sim and Isaac Lab", v('XL3xwVEAWJU')]],
+  "Robot foundation models (VLAs)": [["What is a vision-language-action model?", v('vi2tVuXbb6s')], ["RT-2, the first VLA, explained", v('u-fx3W_lDb0')]],
+  "Drones for field mapping": [["Drone mapping, start to finish", v('A6T2MQX54zc')], ["WebODM: free drone photogrammetry", v('vEcye3itjLk')]],
+  'Linear regression': [['StatQuest: Linear regression', v('7ArmBVF2dCs')], ['Playlist: Stanford CS229, Andrew Ng', p('PLoROMvodv4rMiGQp3WXShtMGgzqpfVfbU')]],
+  'Logistic regression': [['StatQuest: Logistic regression', v('yIYKR4sgzI8')]],
+  'k-nearest neighbours': [['StatQuest: K-nearest neighbors', v('HVXime0nQeI')]],
+  'Naive Bayes': [['StatQuest: Naive Bayes', v('O2L2Uv9pdDA')]],
+  'PCA': [['StatQuest: PCA step by step', v('FgakZw6K1QQ')]],
+  'Decision tree': [['StatQuest: Decision and classification trees', v('_L39rN6gz7Y')]],
+  'Random forest': [['StatQuest: Random forests', v('J4Wdy0Wc_xQ')]],
+  'Gradient boosting': [['StatQuest: Gradient boost, part 1', v('3CC4N4z3GJc')]],
+  'SVM': [['StatQuest: Support vector machines', v('efR1C6CvhmE')]],
+  'k-means': [['StatQuest: K-means clustering', v('4b5d3muPQmA')]],
+  'Gaussian mixture (EM)': [['Alexander Ihler: Gaussian mixture models and EM', v('qMTuMa86NzU')]],
+  'MLP with backprop': [['Karpathy: Building micrograd, backprop by hand', v('VMj-3S1tku0')], ['3Blue1Brown: Backpropagation calculus', v('tIeHLnjs5U8')], ['Playlist: 3Blue1Brown, neural networks', p('PLZHQObOWTQDNU6R1_67000Dx_ZCJB-3pi')]],
+  'SGD, momentum, Adam': [['Optimization for deep learning: momentum, RMSprop, Adam', v('NE88eqLngkg')], ["Andrew Ng's courses on the DeepLearning.AI channel", 'https://www.youtube.com/@Deeplearningai/playlists']],
+  'CNN layer by hand': [['MIT 6.S191: Convolutional neural networks', v('oGpzWAlP5p0')], ['Playlist: Stanford CS231n, 2017', p('PL3FW7Lu3i5JvHM8ljYj-zLfQRF3EO8sYv')]],
+  'ResNet': [['The ResNet paper explained', v('GWt6Fu05voI')]],
+  'U-Net': [['U-Net paper walkthrough', v('oLvmLJkmXuc')]],
+  'RNN and LSTM': [['StatQuest: Recurrent neural networks', v('AsNTP8Kwu80')], ['StatQuest: LSTM', v('YCzL96nL7j0')]],
+  'Transformer': [['3Blue1Brown: Transformers, the tech behind LLMs', v('wjZofJX0v4M')], ['MIT 6.S191: RNNs, transformers and attention', v('GvezxUdLrEk')], ['Playlist: Karpathy, Zero to Hero (builds GPT)', p('PLAqhIrjkxbuWI23v9cThsA9GvCAUhRvKZ')]],
+  'Vision Transformer': [['The Vision Transformer paper explained', v('TrdevFK_am4')]],
+  'Autoencoder and VAE': [GEN],
+  'GAN': [GEN],
+  'Diffusion model': [['Diffusion models, the math explained', v('HoKDTa5jHvg')]],
+  'Graph neural network': [['Stanford CS224W: Graph neural networks', v('ZfK4FDk9uy8')], ['Playlist: Stanford CS224W', p('PLoROMvodv4rPLKxIpqhjhPgdQy7imNkDn')]],
+  'Physics-informed network': [['Steve Brunton: Physics-informed neural networks', v('-zrY7P2dVC4')], ['Playlist: Physics-informed machine learning', p('PLMrJAkhIeNNQ0BaKuBKY43k4xMo6NSbBa')]],
+  'Aerial RGB and NIR (NAIP)': [['NAIP imagery and NDVI in Earth Engine', v('yAKO5fDHqms')], ['Google Earth Engine 101 for beginners', v('oAElakLgCdA')]],
+  'Multispectral satellite (Sentinel-2, Landsat)': [['NASA ARSET: Remote sensing imagery and tools', v('rVWfZH2eQY0')], ['Playlist: Fundamentals of remote sensing', p('PLiuUQ9asub3T__VvcJht16B0mQJyuFwer')]],
+  'Lidar and elevation models': [['Lidar remote sensing, part 1: principles', v('T5hFrS57LGo')], ['Introduction to digital elevation models', v('L1-Quv-19aU')]],
+  'Radar (Sentinel-1 SAR)': [['NASA ARSET: Basics of SAR, session 1', v('Xemo2ZpduHA')], ['NASA ARSET: Introduction to SAR and its applications', v('AUIUpFHgVx0')]],
+  'Hyperspectral (NASA EMIT)': [['NASA ARSET: EMIT data products and visualization', v('lB_Eq8amD84')], ['NASA ARSET: Mapping plants with hyperspectral data', v('EGxUoCKbrFs')]],
+  'Thermal (Landsat)': [['NASA ARSET: Land surface temperature mapping', v('KYV2j3kwj2A')], ['NASA ARSET: The ECOSTRESS thermal sensor', v('pw4XRDK-gTw')]],
+  'Combine two sensors': [['NASA ARSET: Machine learning for Earth observation', v('-98Ucgq0JeM')], CCAI],
+  'Atoms, bonds, reactions': [['Crash Course Chemistry #1: The nucleus', v('FSyAehMdpyI')], ['Playlist: Crash Course Chemistry', p('PL8dPuuaLjXtPHzzYuWy6fYEaX9mQQ8oGr')]],
+  'Equilibrium': [['Crash Course Chemistry: Equilibrium', v('g5wNg_dKsYY')]],
+  'Acids, bases and pH': [['Crash Course Chemistry: Acid-base reactions', v('ANi709MYnWg')]],
+  'Redox': [['Crash Course Chemistry: Redox reactions', v('lQ6FBA1HM3s')], REDOX],
+  'Carbonate chemistry: CO₂ in water': [['The chemistry of ocean acidification', v('Uvt13h6508o')], ['Crash Course Chemistry: The global carbon cycle', v('aLuSi_6Ol8M')]],
+  'Isotopes and dating': [['Khan Academy: Half-life and carbon dating', v('6YzJIAUoSm8')]],
+  'Photosynthesis': [['Crash Course Biology: Photosynthesis', v('sQK3Yr4Sc_k')]],
+  'Marsh grasses': [['Spartina and the coastal salt marsh', v('sSbGrLABJjY')], ['What is a salt marsh?', v('3HXyTMnj7ac')]],
+  'Microbes and decomposition': [['Crash Course Biology: Fungi and decomposition', v('m4DUZhnNo4s')], ['Crash Course Ecology: The hydrologic and carbon cycles', v('2D7hZpIYlCA')]],
+  'Methane and sulfate reduction': [REDOX, ['Methane emissions from wetlands', v('HV83Lh31Gmg')], ['Blue carbon in salt marshes, a talk by Jason Keller', v('anRlsK0AIjg')]],
+  'Marsh zonation and food webs': [['Crash Course Ecology: Ecosystem ecology', v('v6ubvEJ3KGM')], ['Trophic cascades in salt marsh ecosystems', v('b9xVEeYAs3w')], ['Playlist: Crash Course Ecology', p('PL8dPuuaLjXtNdTKZkV_GiIYXpV9w4WxbX')]],
+  'How marshes build up': [['Bowdoin: Can a Maine marsh survive rising seas?', v('fDxUSYHw6T8')], ['Marsh migration primer', v('f7FUa38Y_Hc')]],
+  "Read Dr. Wang's papers": [["Dr. Wang's lab site (BGEM²)", 'https://jwang-g.github.io/']],
+  'MarshNet: claims match the ablation': [PAPER],
+  'MarshNet: limitations written': [PAPER],
+  'MarshNet: submitted and on arXiv': [PAPER],
+  'Paper #2: idea chosen': [CCAI, ['Steve Brunton: Physics-informed ML, the big picture', v('JoFW2uSd3Uo')]]
+};
+const ALL = new Map();
+SKY.forEach(c => c.stars.forEach((s, i) => ALL.set(c.id + '-' + i, {c, s, i})));
+let selected = null;
+const KEY = 'learning-star-map-lit';
+const readLocal = () => { try { return JSON.parse(localStorage.getItem(KEY) || '[]').filter(x => ALL.has(x)); } catch (e) { return []; } };
+const writeLocal = () => { try { localStorage.setItem(KEY, JSON.stringify([...lit])); } catch (e) {} };
+let lit = new Set(readLocal());
+let popId = null;
+const $ = id => document.getElementById(id);
+const statusEl = $('status');
+const note = t => { statusEl.textContent = t; };
+
+function renderCards() {
+  $('cards').innerHTML = SKY.map(c => {
+    const n = c.stars.filter((s, i) => lit.has(c.id + '-' + i)).length;
+    return `<section class="card"><h2>${c.name}${n ? `<span>${n} lit</span>` : ''}</h2><p>${c.note}</p><div class="chips">` +
+      c.stars.map((s, i) => { const k = c.id + '-' + i; return `<button class="chip" type="button" data-id="${k}" data-lit="${lit.has(k)}" aria-expanded="${k === selected}">${s}</button>`; }).join('') +
+      `</div>${selected && selected.startsWith(c.id + '-') ? detail(selected) : ''}</section>`;
+  }).join('');
+}
+function detail(k) {
+  const it = ALL.get(k), ls = LINKS[it.s] || [], on = lit.has(k);
+  const list = ls.length
+    ? `<ul>${ls.map(([t, u]) => `<li><a href="${u}" target="_blank" rel="noopener">${t}</a></li>`).join('')}</ul>`
+    : '<p>No video needed for this one. Just do it.</p>';
+  return `<div class="detail" id="detail"><h3>${it.s}</h3>${list}<button class="btn${on ? ' ghost' : ''}" type="button" data-light="${k}">${on ? 'Dim this star' : 'Light this star'}</button></div>`;
+}
+function showDetail(block) {
+  const d = $('detail');
+  if (d) d.scrollIntoView({block, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth'});
+}
+function select(k, block) {
+  if (!ALL.has(k)) return;
+  selected = selected === k ? null : k;
+  renderCards();
+  if (selected) showDetail(block || 'nearest');
+}
+function renderTally() {
+  const n = lit.size;
+  $('count').textContent = n;
+  $('countLabel').textContent = n === 0 ? 'Your first star is waiting' : n === 1 ? 'star lit' : 'stars lit';
+}
+
+const sky = $('sky');
+function seeded(seed) { let s = seed; return () => (s = s * 16807 % 2147483647) / 2147483647; }
+function drawSky() {
+  const W = sky.clientWidth;
+  if (!W) return;
+  const pad = W < 600 ? 14 : 28, top = 22, bottom = 58;
+  const cols = W >= 1100 ? 4 : W >= 760 ? 3 : 2, rows = Math.ceil(SKY.length / cols);
+  const want = top + bottom + rows * (cols === 2 ? 118 : 150);
+  if (Math.abs(sky.clientHeight - want) > 1) { sky.style.height = want + 'px'; return; }
+  const H = sky.clientHeight;
+  const rw = (W - 2 * pad) / cols, rh = (H - top - bottom) / rows;
+  const dust = seeded(7);
+  let out = `<defs><radialGradient id="glow"><stop offset="0" stop-color="#d4f76a" stop-opacity=".55"/><stop offset="1" stop-color="#d4f76a" stop-opacity="0"/></radialGradient></defs>`;
+  for (let i = 0; i < 140; i++) out += `<circle cx="${(dust() * W).toFixed(1)}" cy="${(dust() * (H - bottom)).toFixed(1)}" r="${(dust() * .9 + .3).toFixed(2)}" fill="#cfe3d8" opacity="${(dust() * .35 + .1).toFixed(2)}"/>`;
+  SKY.forEach((c, ci) => {
+    const rx = pad + (ci % cols) * rw, ry = top + Math.floor(ci / cols) * rh;
+    const per = rw < 230 ? 6 : 8, nRows = Math.ceil(c.stars.length / per);
+    const gap = Math.min(42, (rh - 44) / Math.max(1, nRows - 0.4));
+    const amp = nRows === 1 ? Math.min(26, rh * .16) : 6;
+    const y0 = ry + 26 + Math.max(0, (rh - 30 - (nRows - 1) * gap) / 2);
+    const r = seeded(ci * 97 + 13);
+    const pts = c.stars.map((s, i) => {
+      const row = Math.floor(i / per), j = i % per, inRow = Math.min(per, c.stars.length - row * per);
+      const span = rw - 40, x0 = rx + 18 + (per - inRow) * span / (2 * Math.max(1, per - 1));
+      const x = x0 + (inRow > 1 ? j * span / (per - 1) : span / 2) + (r() - .5) * 10;
+      const y = y0 + row * gap + Math.sin(i * 1.7 + ci) * amp + (r() - .5) * 6;
+      return {x, y, k: c.id + '-' + i, s};
+    });
+    for (let i = 1; i < pts.length; i++) {
+      const a = pts[i - 1], b = pts[i], both = lit.has(a.k) && lit.has(b.k);
+      out += `<line x1="${a.x.toFixed(1)}" y1="${a.y.toFixed(1)}" x2="${b.x.toFixed(1)}" y2="${b.y.toFixed(1)}" stroke="${both ? '#d4f76a' : '#2a4a40'}" stroke-opacity="${both ? .5 : 1}" stroke-width="1.2"/>`;
+    }
+    pts.forEach(p => {
+      if (lit.has(p.k)) out += `<circle class="halo${p.k === popId ? ' pop' : ''}" cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="13" fill="url(#glow)"/><circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="4.4" fill="#d4f76a"/>`;
+      else out += `<circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="2.6" fill="#5d7d71"/>`;
+      out += `<circle class="hit" data-id="${p.k}" cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="11"><title>${p.s}</title></circle>`;
+    });
+    out += `<text x="${(rx + 18).toFixed(1)}" y="${(ry + 14).toFixed(1)}">${c.name}</text>`;
+  });
+  const g = seeded(31);
+  let blades = '';
+  for (let x = -4; x < W + 6; x += 5) { const h = 18 + g() * 40, lean = (g() - .5) * 14; blades += `M${x} ${H}L${(x + lean).toFixed(1)} ${(H - h).toFixed(1)}L${x + 4} ${H}Z`; }
+  out += `<path d="${blades}" fill="#06120e"/>`;
+  sky.innerHTML = `<svg viewBox="0 0 ${W} ${H}" aria-hidden="true">${out}</svg>`;
+}
+const skyObserver = new ResizeObserver(drawSky);
+skyObserver.observe(sky);
+
+function renderAll() { renderCards(); renderTally(); drawSky(); }
+
+let ref = null, writing = false, dirty = false, saveTimer = null;
+function schedule() { dirty = true; clearTimeout(saveTimer); saveTimer = setTimeout(flush, 800); }
+async function flush() {
+  if (!ref || writing || !dirty) return;
+  writing = true; dirty = false;
+  try { await ref.set({lit: [...lit], updated: Date.now()}); }
+  catch (e) { ref = null; note('Saving to your account is off right now. Your stars are kept in this browser.'); }
+  writing = false;
+  if (dirty) flush();
+}
+function toggle(k) {
+  if (!ALL.has(k)) return;
+  if (lit.has(k)) { lit.delete(k); popId = null; }
+  else { lit.add(k); popId = k; note(''); }
+  writeLocal(); renderAll(); schedule();
+}
+
+$('cards').addEventListener('click', e => {
+  const l = e.target.closest('[data-light]');
+  if (l) { toggle(l.dataset.light); return; }
+  const b = e.target.closest('.chip');
+  if (b) select(b.dataset.id);
+});
+sky.addEventListener('click', e => { const t = e.target.closest('.hit'); if (t) { selected = null; select(t.dataset.id, 'center'); } });
+$('surprise').addEventListener('click', () => {
+  const dark = [...ALL.keys()].filter(k => !lit.has(k));
+  if (!dark.length) { note('Every star is lit. Time to draw a new constellation.'); return; }
+  const k = dark[Math.floor(Math.random() * dark.length)], it = ALL.get(k);
+  statusEl.innerHTML = '';
+  statusEl.append('How about ', Object.assign(document.createElement('b'), {textContent: it.s}), ` from ${it.c.name}?`);
+  selected = null;
+  select(k, 'center');
+});
+
+async function connect() {
+  const c = window.claude;
+  if (!c || typeof c.use !== 'function') { note('Your stars are kept in this browser.'); return; }
+  const [db, user] = await Promise.all([c.use('db'), c.use('user')]);
+  const uid = user ? await user.id() : null;
+  if (!db || !uid) { note('Your stars are kept in this browser.'); return; }
+  ref = db.doc('data/users/' + uid + '/starmap');
+  const wait = setTimeout(() => note("Can't reach your saved stars yet, so this shows this browser's copy."), 10000);
+  ref.onSnapshot(s => {
+    if (!s.metadata.fromCache) { clearTimeout(wait); if (statusEl.textContent.startsWith("Can't")) note(''); }
+    if (s.metadata.hasPendingWrites || dirty || writing) return;
+    if (s.exists) {
+      const d = s.data();
+      if (Array.isArray(d.lit)) { lit = new Set(d.lit.filter(x => typeof x === 'string' && ALL.has(x))); popId = null; writeLocal(); renderAll(); }
+    } else if (!s.metadata.fromCache && lit.size) { schedule(); }
+  }, () => { clearTimeout(wait); ref = null; note('Saving to your account is off right now. Your stars are kept in this browser.'); });
+}
+
+renderAll();
+connect();
+}
+</script>
+</body>
+</html>
