@@ -1,6 +1,7 @@
 /* Tonight's moon and the sky of constellations. */
 import {useEffect, useRef, useState} from 'react';
 import {SKY} from './data.js';
+import {FIGURES} from './figures.js';
 import {stateOf, isDue, openStar, dateText} from './store.js';
 
 /* Moon phase from the mean synodic month, counted from the new moon of 6 Jan 2000, 18:14 UTC. Good to within about a day. */
@@ -63,39 +64,71 @@ function useWidth(ref) {
   return w;
 }
 
+/* Give a subject's topics their places in a real constellation. The shape's own stars come first. If there are more
+   topics than that, fainter real stars nearby join in; if there are fewer, the rest of the shape stays as small plain stars. */
+const placed = new Map();
+function place(ci, n) {
+  const id = ci + ':' + n;
+  if (placed.has(id)) return placed.get(id);
+  const f = FIGURES[ci % FIGURES.length], dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
+  /* Brightest first, but well apart from each other where possible. */
+  const choose = (from, count, taken, gap) => {
+    const out = [];
+    for (; out.length < count && gap > 1; gap *= .8)
+      for (const p of from) if (out.length < count && !out.includes(p) && [...taken, ...out].every(q => dist(p, q) > gap)) out.push(p);
+    return out;
+  };
+  const shape = f.figure, bright = [...shape].sort((a, b) => a[2] - b[2]);
+  /* Real stars can sit almost on top of each other; only the brighter one of such a pair becomes a topic you can click. */
+  const apart = bright.reduce((out, p) => out.every(q => dist(p, q) > 60) ? [...out, p] : out, []);
+  let pts = n < apart.length ? choose(apart, n, [], 400) : [...apart, ...choose(f.extra, n - apart.length, shape, 200)];
+  const r = seeded(ci * 97 + 13);
+  while (pts.length < n) pts.push([r() * 1000, r() * 600, 6]);
+  /* Number them along a path, so the next topic is a neighbouring star. */
+  const path = [pts.reduce((a, b) => b[0] < a[0] ? b : a)];
+  pts = pts.filter(p => p !== path[0]);
+  while (pts.length) { const last = path[path.length - 1], next = pts.reduce((a, b) => dist(b, last) < dist(a, last) ? b : a); path.push(next); pts = pts.filter(p => p !== next); }
+  /* Each point of the shape belongs to its topic, or to the nearest one, so a line lights up with the topics at its ends. */
+  const owner = shape.map(p => { const i = path.indexOf(p); return i >= 0 ? i : path.reduce((m, q, j) => dist(q, p) < dist(path[m], p) ? j : m, 0); });
+  const all = [...shape, ...path], xs = all.map(p => p[0]), ys = all.map(p => p[1]);
+  const res = {f, path, owner, plain: shape.filter(p => !path.includes(p)), x0: Math.min(...xs), x1: Math.max(...xs), y0: Math.min(...ys), y1: Math.max(...ys)};
+  placed.set(id, res);
+  return res;
+}
+
 export function Sky({s}) {
   const box = useRef(null), W = useWidth(box);
   let svg = null;
   if (W) {
-    const pad = W < 600 ? 10 : 24, top = 22, bottom = 64;
+    const pad = W < 600 ? 4 : 16, top = 22, bottom = 64;
     const cols = W >= 1000 ? 5 : 2, rows = Math.ceil(SKY.length / cols);
-    const H = top + bottom + rows * (cols === 2 ? 122 : 150);
+    const H = top + bottom + rows * (W < 600 ? 196 : 240);
     const rw = (W - 2 * pad) / cols, rh = (H - top - bottom) / rows, dust = seeded(7);
     const parts = [];
     for (let i = 0; i < 170; i++) parts.push(<circle key={'d' + i} cx={(dust() * W).toFixed(1)} cy={(dust() * (H - bottom)).toFixed(1)} r={(dust() * .9 + .3).toFixed(2)} fill="#dbe7ff" opacity={(dust() * .4 + .08).toFixed(2)} />);
     SKY.forEach((c, ci) => {
       const rx = pad + (ci % cols) * rw, ry = top + Math.floor(ci / cols) * rh;
-      const nRows = Math.ceil(c.stars.length / (rw < 260 ? 6 : 8)), per = Math.ceil(c.stars.length / nRows);
-      const gap = Math.min(42, (rh - 44) / Math.max(1, nRows - 0.4)), amp = nRows === 1 ? Math.min(26, rh * .16) : 6;
-      const y0 = ry + 28 + Math.max(0, (rh - 30 - (nRows - 1) * gap) / 2), r = seeded(ci * 97 + 13);
-      const pts = c.stars.map((st, i) => {
-        const row = Math.floor(i / per), j = i % per, inRow = Math.min(per, c.stars.length - row * per);
-        const span = rw - 40, x0 = rx + 18 + (per - inRow) * span / (2 * Math.max(1, per - 1));
-        return {x: x0 + (inRow > 1 ? j * span / (per - 1) : span / 2) + (r() - .5) * 10, y: y0 + row * gap + Math.sin(i * 1.7 + ci) * amp + (r() - .5) * 6, k: c.id + '-' + i, st};
+      const P = place(ci, c.stars.length), w = rw - (W < 600 ? 32 : 48), h = rh - 78;
+      const k = Math.min(w / (P.x1 - P.x0), h / (P.y1 - P.y0), .3);
+      const at = p => [rx + rw / 2 + (p[0] - (P.x0 + P.x1) / 2) * k, ry + 50 + h / 2 + (p[1] - (P.y0 + P.y1) / 2) * k];
+      const key = i => c.id + '-' + i;
+      P.f.edges.forEach(([i, j]) => {
+        const a = at(P.f.figure[i]), b = at(P.f.figure[j]), both = s.lit.has(key(P.owner[i])) && s.lit.has(key(P.owner[j]));
+        parts.push(<line key={'l' + c.id + i + '-' + j} x1={a[0].toFixed(1)} y1={a[1].toFixed(1)} x2={b[0].toFixed(1)} y2={b[1].toFixed(1)} stroke={both ? '#9cc4ff' : '#2a3860'} strokeOpacity={both ? .7 : 1} strokeWidth="1.2" />);
       });
-      for (let i = 1; i < pts.length; i++) {
-        const a = pts[i - 1], b = pts[i], both = s.lit.has(a.k) && s.lit.has(b.k);
-        parts.push(<line key={'l' + a.k} x1={a.x.toFixed(1)} y1={a.y.toFixed(1)} x2={b.x.toFixed(1)} y2={b.y.toFixed(1)} stroke={both ? '#9cc4ff' : '#1b2643'} strokeOpacity={both ? .7 : 1} strokeWidth="1.2" />);
-      }
-      pts.forEach(p => {
-        const st = stateOf(s, p.k), x = p.x.toFixed(1), y = p.y.toFixed(1), sel = s.ui.selected === p.k;
+      P.plain.forEach((p, i) => { const [x, y] = at(p); parts.push(<circle key={'p' + c.id + i} cx={x.toFixed(1)} cy={y.toFixed(1)} r="1.3" fill="#8e9cc0" />); });
+      const spots = P.path.map(at);
+      spots.forEach(([px, py], i) => {
+        const p = {k: key(i), st: c.stars[i]}, near = Math.min(...spots.map((q, j) => j === i ? 99 : Math.hypot(q[0] - px, q[1] - py)));
+        const st = stateOf(s, p.k), x = px.toFixed(1), y = py.toFixed(1), sel = s.ui.selected === p.k;
         if (st === 'lit') parts.push(<g key={'s' + p.k}><circle className={'halo' + (p.k === s.ui.popId ? ' pop' : isDue(s, p.k) ? ' twinkle' : '')} cx={x} cy={y} r="14" fill="url(#glow)" /><circle cx={x} cy={y} r="4.2" fill="#ffffff" /></g>);
         else if (st === 'ready') parts.push(<circle key={'s' + p.k} cx={x} cy={y} r="3.8" fill="#070b16" stroke="#8ab8ff" strokeOpacity=".9" strokeWidth="1.5" />);
-        else parts.push(<circle key={'s' + p.k} cx={x} cy={y} r="2.4" fill="#3d4a6b" />);
+        else parts.push(<circle key={'s' + p.k} cx={x} cy={y} r="3" fill="#56658f" />);
         if (sel) parts.push(<circle key={'o' + p.k} cx={x} cy={y} r="9" fill="none" stroke="#f3f6ff" strokeOpacity=".8" strokeWidth="1" />);
-        parts.push(<circle key={'h' + p.k} className="hit" cx={x} cy={y} r="12" onClick={() => openStar(p.k, 'jump')}><title>{p.st}</title></circle>);
+        parts.push(<circle key={'h' + p.k} className="hit" cx={x} cy={y} r={Math.min(12, near * .47).toFixed(1)} onClick={() => openStar(p.k, 'jump')}><title>{p.st}</title></circle>);
       });
-      parts.push(<text key={'t' + c.id} className="lbl" x={(rx + 18).toFixed(1)} y={(ry + 14).toFixed(1)}>{c.name}</text>);
+      parts.push(<text key={'t' + c.id} className="lbl" textAnchor="middle" x={(rx + rw / 2).toFixed(1)} y={(ry + 14).toFixed(1)}>{c.name}</text>);
+      parts.push(<text key={'z' + c.id} className="lbl2" textAnchor="middle" x={(rx + rw / 2).toFixed(1)} y={(ry + 31).toFixed(1)}>{P.f.name} · {P.f.month}</text>);
     });
     const g = seeded(31);
     let blades = '';
@@ -109,5 +142,5 @@ export function Sky({s}) {
       </svg>
     );
   }
-  return <div className="sky" ref={box} aria-label="Ten constellations of learning topics. Lit stars are the ones you have explored. Ringed stars are ready next.">{svg}</div>;
+  return <div className="sky" ref={box} aria-label="Ten real constellations of learning topics. Lit stars are the ones you have explored. Ringed stars are ready next.">{svg}</div>;
 }

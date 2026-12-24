@@ -8,6 +8,7 @@ A personal learning website: every topic is a star you light once it clicks. Bui
 - `src/store.js`: everything the page remembers (lit stars, revisits, notes, links, calendar) and the logic for picks and revisits.
 - `src/sync.js`: saving to Firebase with Google sign-in.
 - `src/App.jsx`, `src/Topics.jsx`, `src/Sections.jsx`, `src/Sky.jsx`, `src/ui.jsx`: the website.
+- `src/figures.js`: the real constellation shapes for the sky, one per subject, in month order from December. Credits are in `public/THIRD-PARTY.txt`.
 - `src/styles.css`: the moonlit theme.
 
 ## Run it on your computer
