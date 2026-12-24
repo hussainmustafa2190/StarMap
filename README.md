@@ -6,7 +6,7 @@ A personal learning website: every topic is a star you light once it clicks. Bui
 
 - `src/data.js`: the topics, YouTube links, prerequisites and the suggested route. Edit this to add stars or videos.
 - `src/store.js`: everything the page remembers (lit stars, revisits, notes, links, calendar) and the logic for picks and revisits.
-- `src/sync.js`: saving to your Claude account, or to Firebase with Google sign-in on GitHub Pages.
+- `src/sync.js`: saving to Firebase with Google sign-in.
 - `src/App.jsx`, `src/Topics.jsx`, `src/Sections.jsx`, `src/Sky.jsx`, `src/ui.jsx`: the website.
 - `src/styles.css`: the moonlit theme.
 

@@ -1,13 +1,10 @@
-/* Saving to the cloud. Inside Claude it saves to your Claude account; on GitHub Pages it uses Firebase
-   with Google sign-in. Records are exactly the same as before:
-     Claude:   data/users/<id>/starmap        {lit, review, updated}
-               data/users/<id>/starmap-work   {repo, pad, notes, links, log, extra}
-     Firebase: users/<id>/starmaps/learning-star-map        {name, stars, litCount, review, updated}
-               users/<id>/starmaps/learning-star-map-work   (same as the Claude work record) */
+/* Saving to the cloud, with Firebase and Google sign-in:
+     users/<id>/starmaps/learning-star-map        {name, stars, litCount, review, updated}
+     users/<id>/starmaps/learning-star-map-work   {repo, pad, notes, links, log, extra} */
 import {ALL} from './data.js';
 import {getState, setSync, onWrite, applyMain, applyWork, cleanReview, cleanWork, emptyWork, mergeWork, canon, ls, KEY} from './store.js';
 
-/* ---- the work record (notes, links, calendar), shared by both ---- */
+/* ---- the work record (notes, links, calendar) ---- */
 const W = {target: null, dirty: false, writing: false, timer: null};
 function scheduleWork(delay = 900) { W.dirty = true; clearTimeout(W.timer); W.timer = setTimeout(flushWork, delay); }
 async function flushWork() {
@@ -32,39 +29,7 @@ function onWorkSnap(exists, data, pending, fromCache) {
   if (canon(m) !== canon(remote) && !fromCache) scheduleWork(300);
 }
 
-/* ---- Claude ---- */
-const C = {ref: null, writing: false, dirty: false, timer: null};
-function scheduleMain() { if (!C.ref) return; C.dirty = true; clearTimeout(C.timer); C.timer = setTimeout(flushMain, 800); }
-async function flushMain() {
-  if (!C.ref || C.writing || !C.dirty) return;
-  C.writing = true; C.dirty = false;
-  const s = getState();
-  try { await C.ref.set({lit: [...s.lit], review: s.review, updated: Date.now()}); }
-  catch (e) { C.ref = null; setSync({kind: 'local', msg: 'Saving to your account is off right now. Your stars are kept in this browser.'}); }
-  C.writing = false;
-  if (C.dirty) flushMain();
-}
-async function startClaude(c) {
-  setSync({mode: 'claude', kind: 'busy', msg: ''});
-  const [db, user] = await Promise.all([c.use('db'), c.use('user')]);
-  const uid = user ? await user.id() : null;
-  if (!db || !uid) { setSync({kind: 'local', msg: 'Your stars are kept in this browser.'}); return; }
-  C.ref = db.doc('data/users/' + uid + '/starmap');
-  const wref = db.doc('data/users/' + uid + '/starmap-work');
-  W.target = d => wref.set(d);
-  wref.onSnapshot(sn => onWorkSnap(sn.exists, sn.exists ? sn.data() : null, sn.metadata.hasPendingWrites, sn.metadata.fromCache), () => { W.target = null; });
-  const wait = setTimeout(() => setSync({kind: 'net', msg: "Can't reach your saved stars yet, so this shows this browser's copy."}), 10000);
-  C.ref.onSnapshot(sn => {
-    if (!sn.metadata.fromCache) { clearTimeout(wait); if (getState().sync.kind !== 'ok') setSync({kind: 'ok', msg: ''}); }
-    if (sn.metadata.hasPendingWrites || C.dirty || C.writing) return;
-    if (sn.exists) {
-      const d = sn.data();
-      if (Array.isArray(d.lit)) applyMain(new Set(d.lit.filter(x => typeof x === 'string' && ALL.has(x))), cleanReview(d.review));
-    } else if (!sn.metadata.fromCache && getState().lit.size) { C.dirty = true; flushMain(); }
-  }, () => { clearTimeout(wait); C.ref = null; setSync({kind: 'local', msg: 'Saving to your account is off right now. Your stars are kept in this browser.'}); });
-}
-
-/* ---- Firebase (GitHub Pages) ---- */
+/* ---- Firebase ---- */
 const FIREBASE_CONFIG = {
   apiKey: "AIzaSyAaCqUZsTxoRJ0ICXEotc4tmsI16W1GaK8",
   authDomain: "starmap-82138.firebaseapp.com",
@@ -168,7 +133,7 @@ async function openRecords(u) {
   fbListen(u.uid);
 }
 async function loadAuth() {
-  setSync({mode: 'firebase', kind: 'busy', msg: ''});
+  setSync({kind: 'busy', msg: ''});
   try {
     const [app, auth] = await fetchAuth();
     if (fb.mods) return true;
@@ -195,8 +160,8 @@ async function loadAuth() {
 function startFirebase() {
   /* '0' means this browser was signed out last time. No value means an older version saved here, so check once. */
   const known = ls.get(KEY.signed), returning = ls.get(KEY.join);
-  if (known === '0' && !returning) { setSync({mode: 'firebase', kind: 'off', msg: ''}); return; }
-  setSync({mode: 'firebase', kind: 'busy', msg: ''});
+  if (known === '0' && !returning) { setSync({kind: 'off', msg: ''}); return; }
+  setSync({kind: 'busy', msg: ''});
   const go = () => { if (known === '1') fetchStore().catch(() => {}); if (!fb.mods) loadAuth(); };
   if (returning) go();
   else if (window.requestIdleCallback) requestIdleCallback(go, {timeout: 2000});
@@ -208,7 +173,6 @@ export function syncAction(act) {
   if (act === 'signin') fbSignIn();
   else if (act === 'signout' && fb.mods) fb.mods.auth.signOut(fb.auth);
   else if (act === 'retry') {
-    if (getState().sync.mode === 'claude') { location.reload(); return; }
     if (!fb.mods) loadAuth(); else if (fb.user) openRecords(fb.user); else setSync({kind: 'off', msg: ''});
   }
 }
@@ -218,16 +182,13 @@ export function startSync() {
   if (started) return; started = true;
   try { navigator.storage && navigator.storage.persist && navigator.storage.persist().catch(() => {}); } catch (e) {}
   onWrite(flags => {
-    if (flags.main) { scheduleMain(); fbSchedule(); }
+    if (flags.main) fbSchedule();
     if (flags.work) scheduleWork();
   });
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState !== 'hidden') return;
     if (fb.dirty) fbPush();
-    if (C.dirty) flushMain();
     if (W.dirty) flushWork();
   });
-  const c = window.claude;
-  if (c && typeof c.use === 'function') startClaude(c).catch(() => setSync({kind: 'local', msg: 'Your stars are kept in this browser.'}));
-  else startFirebase();
+  startFirebase();
 }
