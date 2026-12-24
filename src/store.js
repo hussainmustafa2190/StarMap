@@ -3,7 +3,7 @@
 import {useSyncExternalStore} from 'react';
 import {ALL, KEYS, PRE, ROUTE, SIDE, STAGE, POS, OPENS, GAPS, SKY} from './data.js';
 
-export const KEY = {lit: 'learning-star-map-lit', review: 'learning-star-map-review', work: 'learning-star-map-work', stamp: 'learning-star-map-updated', join: 'learning-star-map-join'};
+export const KEY = {lit: 'learning-star-map-lit', review: 'learning-star-map-review', work: 'learning-star-map-work', stamp: 'learning-star-map-updated', join: 'learning-star-map-join', signed: 'learning-star-map-signed-in'};
 export const ls = {
   get: k => { try { return localStorage.getItem(k); } catch (e) { return null; } },
   set: (k, v) => { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, v); } catch (e) {} }
@@ -126,6 +126,13 @@ export function why(s, k, kind) {
 /* ---- work helpers ---- */
 export const pad2 = n => String(n).padStart(2, '0');
 export const dayKey = t => { const d = new Date(t); return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate()); };
+/* Writing a date in words is slow the first time, so keep one formatter per style and reuse it. */
+const formats = new Map();
+export function dateText(date, style) {
+  const id = JSON.stringify(style);
+  if (!formats.has(id)) formats.set(id, new Intl.DateTimeFormat(undefined, style));
+  return Number.isNaN(date.getTime()) ? 'Invalid Date' : formats.get(id).format(date);
+}
 export const isLink = u => /^https:\/\/\S+$/i.test(u || '');
 export const noteOf = (s, k) => s.work.notes[k] ? s.work.notes[k].t : '';
 export const linkOf = (s, k) => s.work.links[k] ? s.work.links[k].u : '';

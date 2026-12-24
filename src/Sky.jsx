@@ -1,7 +1,7 @@
 /* Tonight's moon and the sky of constellations. */
 import {useEffect, useRef, useState} from 'react';
 import {SKY} from './data.js';
-import {stateOf, isDue, openStar} from './store.js';
+import {stateOf, isDue, openStar, dateText} from './store.js';
 
 /* Moon phase from the mean synodic month, counted from the new moon of 6 Jan 2000, 18:14 UTC. Good to within about a day. */
 export function moonNow(t = Date.now()) {
@@ -14,7 +14,7 @@ export function moonNow(t = Date.now()) {
   return {phase, lit, name, nextFull};
 }
 export function moonCaption(m) {
-  const pct = Math.round(m.lit * 100), full = m.nextFull.toLocaleDateString(undefined, {month: 'short', day: 'numeric'});
+  const pct = Math.round(m.lit * 100), full = dateText(m.nextFull, {month: 'short', day: 'numeric'});
   if (m.name === 'Full moon') return 'Full moon tonight.';
   if (m.name === 'New moon') return `New moon tonight. Full moon on ${full}.`;
   return `${m.name}, about ${pct}% lit. Full moon on ${full}.`;

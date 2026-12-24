@@ -1,12 +1,23 @@
 import {useEffect, useState} from 'react';
 import {useStore, getState, setUI, closeStar} from './store.js';
-import {startSync, syncAction} from './sync.js';
-import {Moon, LogoMoon, Sky, moonNow, moonCaption} from './Sky.jsx';
-import {Topics} from './Topics.jsx';
-import {NextUp, CheckIn, Route, Calendar, Tools, Notes, HOW} from './Sections.jsx';
-import {Toast, smooth} from './ui.jsx';
+import {startSync, syncAction, warmSignIn} from './sync.js';
+import {Moon, LogoMoon, Sky as FullSky, moonNow, moonCaption} from './Sky.jsx';
+import {Topics as AllTopics} from './Topics.jsx';
+import * as Sec from './Sections.jsx';
+import {Toast, smooth, only} from './ui.jsx';
 
 const NAV = [['today', 'Today'], ['route', 'Route'], ['topics', 'Topics'], ['calendar', 'Calendar'], ['tools', 'Tools'], ['notes', 'Notes'], ['how', 'How it works']];
+
+/* What each section shows. A section redraws only when one of these changes. */
+const Sky = only(FullSky, s => [s.lit, s.review, s.ui.selected, s.ui.popId]);
+const Topics = only(AllTopics, s => [s.lit, s.review, s.work, s.ui.selected, s.ui.jump, s.ui.form]);
+const NextUp = only(Sec.NextUp, s => [s.lit, s.review, s.ui.shuffle, s.ui.lastC]);
+const CheckIn = only(Sec.CheckIn, s => [s.lit, s.review, s.work.log]);
+const Route = only(Sec.Route, s => [s.lit]);
+const Calendar = only(Sec.Calendar, s => [s.lit, s.review, s.work.log, s.ui.shuffle, s.ui.lastC]);
+const Tools = only(Sec.Tools, s => [s.work.extra, s.ui.form]);
+const Notes = only(Sec.Notes, s => [s.lit, s.work, s.sync.mode, s.sync.workMsg]);
+const {HOW} = Sec;
 
 function SyncButton({s}) {
   const [menu, setMenu] = useState(false);
@@ -16,7 +27,7 @@ function SyncButton({s}) {
     return <span className={'syncpill' + (kind === 'ok' ? ' ok' : '')}><i />{text}</span>;
   }
   if (kind === 'busy') return <span className="syncpill"><i />Connecting{'…'}</span>;
-  if (kind === 'off' || kind === 'local') return <button className="btn small" type="button" onClick={() => syncAction('signin')}>Sign in to sync</button>;
+  if (kind === 'off' || kind === 'local') return <button className="btn small" type="button" onPointerEnter={warmSignIn} onFocus={warmSignIn} onClick={() => syncAction('signin')}>Sign in to sync</button>;
   if (kind === 'net') return <button className="btn ghost small" type="button" onClick={() => syncAction('retry')}>Try again</button>;
   return (
     <div className="syncwrap">
@@ -87,6 +98,12 @@ export default function App() {
     /* Opening a link like .../StarMap/#today lands on that section once the page has drawn. */
     const h = decodeURIComponent(location.hash.slice(1));
     if (h) setTimeout(() => { const el = document.getElementById(h); if (el) el.scrollIntoView(); }, 60);
+  }, []);
+  /* Twinkling stars rest while they're scrolled out of view. */
+  useEffect(() => {
+    const io = new IntersectionObserver(es => es.forEach(e => e.target.toggleAttribute('data-away', !e.isIntersecting)), {rootMargin: '100px'});
+    document.querySelectorAll('.sky, .card').forEach(e => io.observe(e));
+    return () => io.disconnect();
   }, []);
   /* Close the open star when you click anywhere else, or press Escape. */
   useEffect(() => {

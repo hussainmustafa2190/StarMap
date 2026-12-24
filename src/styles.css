@@ -76,6 +76,7 @@ h1{font:600 clamp(38px,5.4vw,60px)/1.04 Sora,Inter,sans-serif;letter-spacing:-.0
 @keyframes pop{0%{transform:scale(.2);opacity:0}60%{transform:scale(1.5);opacity:1}100%{transform:scale(1)}}
 .twinkle{animation:twinkle 1.8s ease-in-out infinite}
 @keyframes twinkle{50%{opacity:.3}}
+[data-away] .twinkle,[data-away] .chip[data-due=true]::before{animation:none}
 @media(max-width:700px){.herogrid{grid-template-columns:minmax(0,1fr) 110px;align-items:start}.moonbox{width:110px}.moonbox .moon{width:110px;height:110px}.moonbox figcaption{font-size:12px}.lede{font-size:16px}}
 @media(max-width:440px){.herogrid{grid-template-columns:1fr}.moonbox{position:absolute;top:18px;right:12px;width:74px}.moonbox .moon{width:74px;height:74px}.moonbox figcaption{display:none}h1{padding-right:70px}}
 

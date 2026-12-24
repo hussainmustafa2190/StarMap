@@ -1,7 +1,7 @@
 /* Next up, the route, the calendar, tools and guides, notes, and how it works. */
 import {useMemo, useState} from 'react';
 import {SKY, ALL, KEYS, ROUTE, SIDE, STAGE} from './data.js';
-import {setUI, openStar, picks, KIND, why, hereStage, stateOf, dueAt, dayKey, pad2, noteOf, linkOf, extrasFor, hostOf, repoPath, ghUrl, isLink, setPad, setRepo} from './store.js';
+import {setUI, openStar, picks, KIND, why, hereStage, stateOf, dueAt, dayKey, dateText, pad2, noteOf, linkOf, extrasFor, hostOf, repoPath, ghUrl, isLink, setPad, setRepo} from './store.js';
 import {Mini, Minis, AddLink, LinkForm, removeLink} from './ui.jsx';
 
 export function NextUp({s}) {
@@ -39,7 +39,7 @@ export function CheckIn({s}) {
     if (earlier.length) { lastKey = earlier[earlier.length - 1]; last = actsOn(s, lastKey); }
   }
   const [y, m, d] = lastKey.split('-').map(Number);
-  const lastLabel = lastKey === yest ? 'Yesterday' : 'Last time, ' + new Date(y, m - 1, d).toLocaleDateString(undefined, {weekday: 'long', month: 'short', day: 'numeric'});
+  const lastLabel = lastKey === yest ? 'Yesterday' : 'Last time, ' + dateText(new Date(y, m - 1, d), {weekday: 'long', month: 'short', day: 'numeric'});
   const due = s.lit.size ? [...s.lit].filter(k => Date.now() >= dueAt(s, k)).sort((a, b) => dueAt(s, a) - dueAt(s, b)) : [];
   return (
     <div className="checkin">
@@ -86,7 +86,7 @@ export function Calendar({s}) {
     const L = a.filter(x => x.a === 'lit').length, R = a.filter(x => x.a === 'clear' || x.a === 'fuzzy').length, N = a.filter(x => ['note', 'link', 'code'].includes(x.a));
     nLit += L; nRev += R; N.forEach(x => noted.add(x.k));
     const said = [L && `lit ${L}`, R && `${R} revisit${R > 1 ? 's' : ''}`, N.length && 'notes or code', du.length && `${du.length} coming back`].filter(Boolean).join(', ');
-    const label = new Date(y, mo, d).toLocaleDateString(undefined, {month: 'long', day: 'numeric'}) + (said ? ': ' + said : '');
+    const label = dateText(new Date(y, mo, d), {month: 'long', day: 'numeric'}) + (said ? ': ' + said : '');
     cells.push(
       <button key={dk} type="button" className={'cd' + (dk < today ? ' past' : '') + (dk === today ? ' today' : '') + (dk === sel ? ' sel' : '')} aria-label={label} aria-pressed={dk === sel} onClick={() => setSel(dk)}>
         <span className="dn">{d}</span>
@@ -100,7 +100,7 @@ export function Calendar({s}) {
     <div className="calwrap">
       <div className="cal">
         <div className="calhead">
-          <b>{month.toLocaleDateString(undefined, {month: 'long', year: 'numeric'})}</b>
+          <b>{dateText(month, {month: 'long', year: 'numeric'})}</b>
           <button className="navbtn" type="button" aria-label="Previous month" onClick={() => go(-1)}>&#8249;</button>
           <button className="navbtn" type="button" onClick={() => { setMonth(new Date(now.getFullYear(), now.getMonth(), 1)); setSel(today); }}>Today</button>
           <button className="navbtn" type="button" aria-label="Next month" onClick={() => go(1)}>&#8250;</button>
@@ -120,7 +120,7 @@ function Day({s, dk, today, acts, due}) {
   const ps = dk === today ? picks(s).filter(x => !(x.kind === 'revisit' && due.length)) : [];
   return (
     <div className="dayp" aria-live="polite">
-      <h3>{date.toLocaleDateString(undefined, {weekday: 'long', month: 'long', day: 'numeric'})}{dk === today ? ' · today' : ''}</h3>
+      <h3>{dateText(date, {weekday: 'long', month: 'long', day: 'numeric'})}{dk === today ? ' · today' : ''}</h3>
       {a.length > 0 && <div className="dayblock"><b>What you did</b>
         {['lit', 'clear', 'fuzzy', 'note', 'link', 'code', 'dim'].map(act => {
           const ks = [...new Set(a.filter(x => x.a === act).map(x => x.k))];
@@ -202,7 +202,7 @@ export function Notes({s}) {
     <div className="notesgrid">
       <div className="ncol">
         <label className="lab" htmlFor="repoIn">Your GitHub repo for code and files</label>
-        <input id="repoIn" autoComplete="off" spellCheck="false" placeholder="yourname/star-map-work" value={s.work.repo.v} onChange={e => setRepo(e.target.value)} />
+        <input id="repoIn" maxLength={200} autoComplete="off" spellCheck="false" placeholder="yourname/star-map-work" value={s.work.repo.v} onChange={e => setRepo(e.target.value)} />
         <p className="hint">{r ? <>Linked to <code>{r}</code>. Each star gets its own folder in it, like <code>models/linear-regression</code>.</>
           : rv ? <>Write it as <code>yourname/repo-name</code>, or paste the repo link.</>
           : <>Each star gets its own folder in it, like <code>models/linear-regression</code>. Make the repo on GitHub first, with "Add a README file" ticked.</>}</p>
@@ -222,7 +222,7 @@ export function Notes({s}) {
         <div className="notelist">
           {items.length ? items.map(x => (
             <article className="note" key={x.k}>
-              <div className="nh"><Mini k={x.k} s={s} /><span className="hint">{x.it.c.name} · {new Date(x.at).toLocaleDateString(undefined, {month: 'short', day: 'numeric'})}</span></div>
+              <div className="nh"><Mini k={x.k} s={s} /><span className="hint">{x.it.c.name} · {dateText(new Date(x.at), {month: 'short', day: 'numeric'})}</span></div>
               {x.t.trim() && <p>{x.t.length > 320 ? x.t.slice(0, 320) + '…' : x.t}</p>}
               {isLink(x.u) && <a className="lnk" href={x.u} target="_blank" rel="noopener">Code link</a>}
             </article>
