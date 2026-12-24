@@ -107,7 +107,7 @@ export default function App() {
       if (!getState().ui.selected) return;
       const t = e.target;
       if (!(t instanceof Element) || !document.contains(t)) return;
-      if (t.closest('.panel, .chip, [data-open], .hit, .toast, .nav, .addform')) return;
+      if (t.closest('.panel, .rail, [data-open], .hit, .toast, .nav, .addform')) return;
       closeStar();
     };
     const onKey = e => { if (e.key === 'Escape' && !(e.target.closest && e.target.closest('.addform'))) closeStar(); };
@@ -131,7 +131,7 @@ export default function App() {
           <Route s={s} />
         </div></section>
         <section className="band" id="topics" aria-labelledby="topicsH"><div className="wrap">
-          <Head id="topics" title="Topics">Click a star to open it right there. Click it again, press the close button, or click anywhere else to fold it away.</Head>
+          <Head id="topics" title="Topics">Each subject is a row. Scroll it sideways to see more stars, and click one to open it under its row.</Head>
           <Topics s={s} />
         </div></section>
         <section className="band alt" id="calendar" aria-labelledby="calendarH"><div className="wrap">
