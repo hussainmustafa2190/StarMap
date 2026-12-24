@@ -68,14 +68,14 @@ export function Sky({s}) {
   let svg = null;
   if (W) {
     const pad = W < 600 ? 10 : 24, top = 22, bottom = 64;
-    const cols = W >= 1100 ? 4 : W >= 720 ? 3 : 2, rows = Math.ceil(SKY.length / cols);
+    const cols = W >= 1000 ? 5 : 2, rows = Math.ceil(SKY.length / cols);
     const H = top + bottom + rows * (cols === 2 ? 122 : 150);
     const rw = (W - 2 * pad) / cols, rh = (H - top - bottom) / rows, dust = seeded(7);
     const parts = [];
     for (let i = 0; i < 170; i++) parts.push(<circle key={'d' + i} cx={(dust() * W).toFixed(1)} cy={(dust() * (H - bottom)).toFixed(1)} r={(dust() * .9 + .3).toFixed(2)} fill="#dbe7ff" opacity={(dust() * .4 + .08).toFixed(2)} />);
     SKY.forEach((c, ci) => {
       const rx = pad + (ci % cols) * rw, ry = top + Math.floor(ci / cols) * rh;
-      const per = rw < 230 ? 6 : 8, nRows = Math.ceil(c.stars.length / per);
+      const nRows = Math.ceil(c.stars.length / (rw < 260 ? 6 : 8)), per = Math.ceil(c.stars.length / nRows);
       const gap = Math.min(42, (rh - 44) / Math.max(1, nRows - 0.4)), amp = nRows === 1 ? Math.min(26, rh * .16) : 6;
       const y0 = ry + 28 + Math.max(0, (rh - 30 - (nRows - 1) * gap) / 2), r = seeded(ci * 97 + 13);
       const pts = c.stars.map((st, i) => {

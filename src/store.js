@@ -68,7 +68,7 @@ let state = {
   review: tidyReview(lit0, cleanReview(readJSON(KEY.review, {}))),
   work: cleanWork(readJSON(KEY.work, null)),
   ui: {selected: null, jump: 0, shuffle: 0, lastC: null, popId: null, form: null, toast: null},
-  sync: {mode: typeof window !== 'undefined' && window.claude && typeof window.claude.use === 'function' ? 'claude' : 'firebase', kind: 'busy', msg: '', email: '', workMsg: ''}
+  sync: {kind: 'busy', msg: '', email: '', workMsg: ''}
 };
 const subs = new Set();
 const writers = new Set();

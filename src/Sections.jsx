@@ -216,7 +216,7 @@ export function Notes({s}) {
         <div className="workrow">
           <input id="noteSearch" type="search" placeholder="Search your notes" value={q} onChange={e => setQ(e.target.value)} />
           <button className="btn ghost small" type="button" onClick={copy}>Copy all as Markdown</button>
-          {s.sync.mode !== 'claude' && <button className="btn ghost small" type="button" onClick={download}>Download .md</button>}
+          <button className="btn ghost small" type="button" onClick={download}>Download .md</button>
         </div>
         <span className="saved" aria-live="polite">{msg}</span>
         <div className="notelist">

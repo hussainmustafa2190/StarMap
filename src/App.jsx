@@ -16,16 +16,12 @@ const CheckIn = only(Sec.CheckIn, s => [s.lit, s.review, s.work.log]);
 const Route = only(Sec.Route, s => [s.lit]);
 const Calendar = only(Sec.Calendar, s => [s.lit, s.review, s.work.log, s.ui.shuffle, s.ui.lastC]);
 const Tools = only(Sec.Tools, s => [s.work.extra, s.ui.form]);
-const Notes = only(Sec.Notes, s => [s.lit, s.work, s.sync.mode, s.sync.workMsg]);
+const Notes = only(Sec.Notes, s => [s.lit, s.work, s.sync.workMsg]);
 const {HOW} = Sec;
 
 function SyncButton({s}) {
   const [menu, setMenu] = useState(false);
-  const {mode, kind, email} = s.sync;
-  if (mode === 'claude') {
-    const text = kind === 'ok' ? 'Saved to your Claude account' : kind === 'busy' ? 'Connecting…' : 'Saved in this browser';
-    return <span className={'syncpill' + (kind === 'ok' ? ' ok' : '')}><i />{text}</span>;
-  }
+  const {kind, email} = s.sync;
   if (kind === 'busy') return <span className="syncpill"><i />Connecting{'…'}</span>;
   if (kind === 'off' || kind === 'local') return <button className="btn small" type="button" onPointerEnter={warmSignIn} onFocus={warmSignIn} onClick={() => syncAction('signin')}>Sign in to sync</button>;
   if (kind === 'net') return <button className="btn ghost small" type="button" onClick={() => syncAction('retry')}>Try again</button>;
@@ -152,13 +148,13 @@ export default function App() {
         </div></section>
         <section className="band" id="how" aria-labelledby="howH"><div className="wrap">
           <Head id="how" title="How this map works">Built on what learning research says actually works, without the pressure.</Head>
-          <ul className="howgrid">{HOW.map(([b, t]) => <li key={b}><b>{b}</b> {t}</li>)}</ul>
+          <ul className="howlist">{HOW.map(([b, t]) => <li key={b}><b>{b}</b><span>{t}</span></li>)}</ul>
         </div></section>
       </main>
       <footer className="foot">
         <div className="wrap footrow">
           <span className="brand"><LogoMoon /><span>Learning Star Map</span></span>
-          <span className="hint">{s.sync.mode === 'claude' ? 'Saves to your Claude account.' : 'Sign in with Google to keep your stars, notes and links in step on every device.'}</span>
+          <span className="hint">Sign in with Google to keep your stars, notes and links in step on every device.</span>
           <a className="lnk" href="#top">Back to the sky</a>
         </div>
       </footer>

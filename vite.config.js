@@ -2,7 +2,7 @@ import {defineConfig} from 'vite';
 import react from '@vitejs/plugin-react';
 import {viteSingleFile} from 'vite-plugin-singlefile';
 
-/* Builds one self-contained index.html: upload it to GitHub Pages, or publish it as the Claude page. */
+/* Builds one self-contained index.html: GitHub Actions publishes it to GitHub Pages. */
 export default defineConfig({
   base: './',
   plugins: [react(), viteSingleFile()],
