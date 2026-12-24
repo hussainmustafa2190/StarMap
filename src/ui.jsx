@@ -58,10 +58,10 @@ export function MyLink({item: [id, v]}) {
 export const MyLinks = ({s, scope}) => { const xs = extrasFor(s, scope); return xs.length ? <ul className="ulinks">{xs.map(x => <MyLink key={x[0]} item={x} />)}</ul> : null; };
 
 /* "+ Add a link" turns into the form in place. Only one form is open at a time. */
-export function AddLink({s, scope, label}) {
+export function AddLink({s, scope, label, about}) {
   const f = s.ui.form;
   if (f && f.scope === scope) return <LinkForm s={s} scope={scope} id={f.id} key={f.id || 'new'} />;
-  return <button className="lnk sm add" type="button" onClick={() => setUI({form: {scope, id: ''}})}>+ {label}</button>;
+  return <button className="lnk sm add" type="button" aria-label={about} onClick={() => setUI({form: {scope, id: ''}})}>+ {label}</button>;
 }
 export function LinkForm({s, scope, id}) {
   const prev = id ? s.work.extra[id] : null, tools = scope === 'tools';

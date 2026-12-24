@@ -35,10 +35,14 @@ const TopicCard = memo(function TopicCard({c, s}) {
   const n = c.stars.filter((x, i) => s.lit.has(c.id + '-' + i)).length;
   return (
     <section className="card" aria-labelledby={'h-' + c.id}>
-      <h3 className="ctitle" id={'h-' + c.id}>{c.name}{n ? <span>{n} lit</span> : null}</h3>
-      <p className="cnote">{c.note}</p>
+      <div className="chead">
+        <div className="cintro">
+          <h3 className="ctitle" id={'h-' + c.id}>{c.name}{n ? <span>{n} lit</span> : null}</h3>
+          <p className="cnote">{c.note}</p>
+        </div>
+        <AddLink s={s} scope={c.id} label="Add a link" about={'Add a link to ' + c.name} />
+      </div>
       <MyLinks s={s} scope={c.id} />
-      <AddLink s={s} scope={c.id} label={'Add a link to ' + c.name} />
       <div className="chips">
         {c.stars.map((st, i) => {
           const k = c.id + '-' + i, open = s.ui.selected === k;
@@ -53,7 +57,7 @@ const Chip = memo(function Chip({k, label, open, st, due}) {
   const click = e => { anchor.k = k; anchor.top = e.currentTarget.getBoundingClientRect().top; setUI({selected: open ? null : k}); };
   return (
     <button className="chip" type="button" data-id={k} data-state={st} data-due={due} aria-expanded={open} onClick={click}>
-      {label}<span className="sr">{st === 'lit' ? (due ? ', lit, ready for a revisit' : ', lit') : st === 'ready' ? ', ready' : ''}</span>
+      <span className="name">{label}</span><span className="sr">{st === 'lit' ? (due ? ', lit, ready for a revisit' : ', lit') : st === 'ready' ? ', ready' : ''}</span>
     </button>
   );
 });
@@ -70,6 +74,8 @@ function StarPanel({k, s}) {
       <button className="xbtn" type="button" aria-label={'Close ' + it.s} onClick={closeStar}><CloseIcon /></button>
       <h4>{it.s}</h4>
       <p className="state">{state}</p>
+      <div className="pcols">
+      <div>
       {due && (
         <div className="revisit">
           <p><b>From memory:</b> explain “{it.s}” in two or three sentences, or redo the small exercise from a blank file. Then peek at a video to check.</p>
@@ -80,14 +86,16 @@ function StarPanel({k, s}) {
         <ol className="loop">
           <li><b>Watch</b> one video below. You don't need all of them.</li>
           <li><b>Do</b> {DO[it.c.id]}</li>
-          <li><b>Explain</b> Close the video and explain it in two or three sentences in My notes below. Stuck? Rewatch only that part.</li>
+          <li><b>Explain</b> Close the video and explain it in two or three sentences in My notes. Stuck? Rewatch only that part.</li>
         </ol>
       )}
       {vids.length || mine.length
         ? <ul className="vids">{vids.map(([t, u], i) => <li key={i}><a href={u} target="_blank" rel="noopener">{t}</a></li>)}{mine.map(m => <MyLink key={m[0]} item={m} />)}</ul>
         : <p className="hint">No video needed for this one. Just do it.</p>}
       <AddLink s={s} scope={k} label="Add a link to this star" />
+      </div>
       <WorkBox k={k} s={s} />
+      </div>
       {opens.length > 0 && <p className="state">Leads to<Minis keys={opens} s={s} /></p>}
       <button className={'btn' + (st === 'lit' ? ' ghost' : '')} type="button" onClick={() => toggle(k)}>{st === 'lit' ? 'Dim this star' : 'Light this star'}</button>
     </div>

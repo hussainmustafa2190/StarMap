@@ -148,7 +148,7 @@ export default function App() {
         </div></section>
         <section className="band" id="how" aria-labelledby="howH"><div className="wrap">
           <Head id="how" title="How this map works">Built on what learning research says actually works, without the pressure.</Head>
-          <ul className="howgrid">{HOW.map(([b, t]) => <li key={b}><b>{b}</b> {t}</li>)}</ul>
+          <ul className="howlist">{HOW.map(([b, t]) => <li key={b}><b>{b}</b><span>{t}</span></li>)}</ul>
         </div></section>
       </main>
       <footer className="foot">
