@@ -1,8 +1,8 @@
 /* The topic cards. Clicking a star opens its panel right under it; the rest of the card moves down. */
-import {Fragment, useLayoutEffect} from 'react';
+import {Fragment, memo, useLayoutEffect} from 'react';
 import {SKY, ALL, LINKS, PRE, OPENS, DO} from './data.js';
 import {setUI, toggle, revisit, setNote, setLink, logOnce, closeStar, stateOf, isDue, noteOf, linkOf, extrasFor, repoPath, folderOf, ghUrl, isLink} from './store.js';
-import {Minis, MyLink, MyLinks, AddLink, CloseIcon, smooth} from './ui.jsx';
+import {Minis, MyLink, MyLinks, AddLink, CloseIcon, smooth, minute} from './ui.jsx';
 
 const anchor = {k: null, top: 0};
 
@@ -25,10 +25,13 @@ export function Topics({s}) {
     const el = document.querySelector(`.chip[data-id="${s.ui.selected}"]`);
     if (el) window.scrollTo({top: window.scrollY + el.getBoundingClientRect().top - 110, behavior: smooth()});
   }, [s.ui.jump]);
-  return <div className="cards">{SKY.map(c => <TopicCard key={c.id} c={c} s={s} />)}</div>;
+  return <div className="cards">{SKY.map(c => <TopicCard key={c.id} c={c} s={s} now={minute()} />)}</div>;
 }
 
-function TopicCard({c, s}) {
+/* A card with no open star only cares about its stars, its links and the add-a-link form. */
+const openIn = ({c, s}) => { const it = ALL.get(s.ui.selected); return !!it && it.c === c; };
+const sameCard = (a, b) => !openIn(a) && !openIn(b) && a.now === b.now && a.s.lit === b.s.lit && a.s.review === b.s.review && a.s.work.extra === b.s.work.extra && a.s.ui.form === b.s.ui.form;
+const TopicCard = memo(function TopicCard({c, s}) {
   const n = c.stars.filter((x, i) => s.lit.has(c.id + '-' + i)).length;
   return (
     <section className="card" aria-labelledby={'h-' + c.id}>
@@ -39,22 +42,21 @@ function TopicCard({c, s}) {
       <div className="chips">
         {c.stars.map((st, i) => {
           const k = c.id + '-' + i, open = s.ui.selected === k;
-          return <Fragment key={k}><Chip k={k} s={s} label={st} open={open} />{open && <StarPanel k={k} s={s} />}</Fragment>;
+          return <Fragment key={k}><Chip k={k} label={st} open={open} st={stateOf(s, k)} due={isDue(s, k)} />{open && <StarPanel k={k} s={s} />}</Fragment>;
         })}
       </div>
     </section>
   );
-}
+}, sameCard);
 
-function Chip({k, s, label, open}) {
-  const st = stateOf(s, k), due = isDue(s, k);
+const Chip = memo(function Chip({k, label, open, st, due}) {
   const click = e => { anchor.k = k; anchor.top = e.currentTarget.getBoundingClientRect().top; setUI({selected: open ? null : k}); };
   return (
     <button className="chip" type="button" data-id={k} data-state={st} data-due={due} aria-expanded={open} onClick={click}>
       {label}<span className="sr">{st === 'lit' ? (due ? ', lit, ready for a revisit' : ', lit') : st === 'ready' ? ', ready' : ''}</span>
     </button>
   );
-}
+});
 
 function StarPanel({k, s}) {
   const it = ALL.get(k), vids = LINKS[it.s] || [], st = stateOf(s, k), due = isDue(s, k);
@@ -107,7 +109,7 @@ function WorkBox({k, s}) {
       </div>
       <label className="lab" htmlFor={id + '-l'}>Link to your code or notebook</label>
       <div className="workrow">
-        <input id={id + '-l'} type="url" inputMode="url" autoComplete="off" value={link} onChange={e => setLink(k, e.target.value)} onBlur={e => { if (isLink(e.target.value.trim())) logOnce(k, 'link'); }} placeholder="https://colab.research.google.com/... or a GitHub link" />
+        <input id={id + '-l'} type="url" maxLength={500} inputMode="url" autoComplete="off" value={link} onChange={e => setLink(k, e.target.value)} onBlur={e => { if (isLink(e.target.value.trim())) logOnce(k, 'link'); }} placeholder="https://colab.research.google.com/... or a GitHub link" />
         {isLink(link) && <a className="lnk" href={link} target="_blank" rel="noopener">Open</a>}
       </div>
     </div>

@@ -1,7 +1,16 @@
 /* Small shared pieces: buttons to open a star, your own links, the add-a-link form and the toast. */
-import {useEffect, useRef, useState} from 'react';
+import {memo, useEffect, useRef, useState} from 'react';
 import {ALL} from './data.js';
 import {useStore, getState, setUI, openStar, putExtra, extrasFor, hostOf} from './store.js';
+
+/* Redraw a section only when the parts of the store it shows have changed, so typing a note doesn't
+   redraw the whole page. `parts` lists those parts. Anything that depends on the clock (due stars,
+   "today") still catches up, because the current minute counts as a part too. */
+export const minute = () => Math.floor(Date.now() / 60000);
+export function only(Comp, parts) {
+  const Inner = memo(({s}) => <Comp s={s} />, (a, b) => a.now === b.now && a.on.every((x, i) => x === b.on[i]));
+  return ({s}) => <Inner s={s} on={parts(s)} now={minute()} />;
+}
 
 export const smooth = () => (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth');
 

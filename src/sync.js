@@ -27,7 +27,7 @@ async function flushWork() {
 }
 function onWorkSnap(exists, data, pending, fromCache) {
   if (pending || W.dirty || W.writing) return;
-  const s = getState(), remote = exists ? cleanWork(data) : emptyWork(), m = mergeWork(s.work, remote);
+  const s = getState(), remote = exists ? cleanWork(data) : emptyWork(), m = cleanWork(mergeWork(s.work, remote));
   if (canon(m) !== canon(s.work)) applyWork(m);
   if (canon(m) !== canon(remote) && !fromCache) scheduleWork(300);
 }
@@ -75,7 +75,7 @@ const FIREBASE_CONFIG = {
 };
 const MAP_ID = 'learning-star-map', MAP_NAME = 'Learning Star Map';
 const FB_SDK = 'https://www.gstatic.com/firebasejs/13.4.0/';
-const fb = {mods: null, auth: null, db: null, user: null, ref: null, unsub: null, wunsub: null, joining: false, dirty: false, timer: null};
+const fb = {mods: null, loading: null, fsLoading: null, fs: null, auth: null, db: null, user: null, ref: null, unsub: null, wunsub: null, joining: false, dirty: false, timer: null};
 const fbErr = e => setSync({kind: 'net', msg: (e && e.code) === 'permission-denied' ? 'The database refused to save. Check the Firestore rules in the Firebase console.' : ''});
 function fbRecord() {
   const s = getState(), stars = {};
@@ -85,20 +85,24 @@ function fbRecord() {
 async function fbPush() {
   if (!fb.ref) return;
   fb.dirty = false; clearTimeout(fb.timer);
-  try { await fb.mods.fs.setDoc(fb.ref, fbRecord()); if (!fb.dirty) setSync({kind: 'ok', msg: ''}); }
+  try { await fb.fs.setDoc(fb.ref, fbRecord()); if (!fb.dirty) setSync({kind: 'ok', msg: ''}); }
   catch (e) { fbErr(e); }
 }
 function fbSchedule() { if (!fb.ref) return; fb.dirty = true; clearTimeout(fb.timer); fb.timer = setTimeout(fbPush, 700); }
+const LIVE = {includeMetadataChanges: true};
+const CANT_REACH = "Can't reach your saved stars right now. This shows this browser's copy, and it will sync when you're back online.";
 function fbListen(uid) {
-  const fs = fb.mods.fs;
+  const fs = fb.fs;
   if (fb.unsub) fb.unsub();
   if (fb.wunsub) fb.wunsub();
   const wref = fs.doc(fb.db, 'users', uid, 'starmaps', MAP_ID + '-work');
   W.target = d => fs.setDoc(wref, d);
-  fb.wunsub = fs.onSnapshot(wref, sn => onWorkSnap(sn.exists(), sn.exists() ? sn.data() : null, sn.metadata.hasPendingWrites, false), () => { fb.wunsub = null; });
+  fb.wunsub = fs.onSnapshot(wref, LIVE, sn => onWorkSnap(sn.exists(), sn.exists() ? sn.data() : null, sn.metadata.hasPendingWrites, sn.metadata.fromCache), () => { fb.wunsub = null; });
   fb.ref = fs.doc(fb.db, 'users', uid, 'starmaps', MAP_ID);
-  fb.unsub = fs.onSnapshot(fb.ref, sn => {
+  fb.unsub = fs.onSnapshot(fb.ref, LIVE, sn => {
     if (sn.metadata.hasPendingWrites || fb.dirty) return;
+    /* Offline, Firestore reports "no record" from its empty cache. That isn't the real answer, so don't save over the cloud copy. */
+    if (sn.metadata.fromCache && !sn.exists()) { setSync({kind: 'net', msg: CANT_REACH}); return; }
     if (!sn.exists()) { fb.joining = false; fbPush(); return; }
     const s = getState(), d = sn.data() || {}, st = d.stars && typeof d.stars === 'object' ? d.stars : {};
     const remote = new Set(Object.keys(st).filter(k => st[k] === 1 && ALL.has(k))), rRev = cleanReview(d.review);
@@ -116,11 +120,16 @@ function fbListen(uid) {
   }, e => { fb.unsub = null; fbErr(e); });
 }
 async function fbSignIn() {
+  const waited = !fb.mods;
+  if (waited) { setSync({kind: 'busy', msg: ''}); if (!await loadAuth()) return; }
+  if (fb.user) return;
   const a = fb.mods.auth, provider = new a.GoogleAuthProvider();
   fb.joining = true;
   try { await a.signInWithPopup(fb.auth, provider); }
   catch (e) {
     const code = (e && e.code) || '';
+    /* Safari can block the window if the tools were still loading when the button was pressed. */
+    if (waited && code === 'auth/popup-blocked') { fb.joining = false; setSync({kind: 'off', msg: 'Sign-in is ready now. Press the button once more.'}); return; }
     if (code === 'auth/popup-blocked' || code === 'auth/operation-not-supported-in-this-environment') {
       ls.set(KEY.join, '1');
       try { await a.signInWithRedirect(fb.auth, provider); return; } catch (e2) { /* fall through */ }
@@ -131,22 +140,48 @@ async function fbSignIn() {
     else setSync({kind: 'net', msg: "Couldn't sign in just now. Your stars are safe in this browser."});
   }
 }
-async function startFirebase() {
+/* The sign-in tools are about 1 MB of code, most of it the database, so they load only when needed:
+   nothing for a visitor who isn't signed in, and only after the page has drawn for one who is. */
+const TOOLS_FAIL = "Couldn't load the sign-in tools just now. Your stars are safe in this browser.";
+const sdk = f => Promise.race([
+  import(/* @vite-ignore */ FB_SDK + f),
+  new Promise((_, no) => setTimeout(() => no(new Error('timeout')), 20000))
+]);
+function fetchAuth() {
+  if (!fb.loading) fb.loading = Promise.all([sdk('firebase-app.js'), sdk('firebase-auth.js')]).catch(e => { fb.loading = null; throw e; });
+  return fb.loading;
+}
+function fetchStore() {
+  if (!fb.fsLoading) fb.fsLoading = sdk('firebase-firestore.js').catch(e => { fb.fsLoading = null; throw e; });
+  return fb.fsLoading;
+}
+/* Fetch the sign-in code as soon as the pointer or keyboard reaches the button, so the click is quick. */
+export function warmSignIn() { if (!fb.mods) fetchAuth().catch(() => {}); }
+
+async function openRecords(u) {
+  setSync({kind: 'busy', msg: '', email: u.email || ''});
+  try {
+    const fs = await fetchStore();
+    if (fb.user !== u) return;
+    if (!fb.db) { fb.fs = fs; fb.db = fs.getFirestore(fb.app); }
+  } catch (e) { if (fb.user === u) setSync({kind: 'net', msg: TOOLS_FAIL}); return; }
+  fbListen(u.uid);
+}
+async function loadAuth() {
   setSync({mode: 'firebase', kind: 'busy', msg: ''});
-  if (!fb.mods) {
-    try {
-      const [app, auth, fs] = await Promise.all(['firebase-app.js', 'firebase-auth.js', 'firebase-firestore.js'].map(f => import(/* @vite-ignore */ FB_SDK + f)));
-      const a = app.initializeApp(FIREBASE_CONFIG);
-      fb.auth = auth.getAuth(a); fb.db = fs.getFirestore(a); fb.mods = {auth, fs};
-    } catch (e) { setSync({kind: 'net', msg: "Couldn't load the sign-in tools just now. Your stars are safe in this browser."}); return; }
-  }
+  try {
+    const [app, auth] = await fetchAuth();
+    if (fb.mods) return true;
+    fb.app = app.initializeApp(FIREBASE_CONFIG); fb.auth = auth.getAuth(fb.app); fb.mods = {auth};
+  } catch (e) { setSync({kind: 'net', msg: TOOLS_FAIL}); return false; }
   let first = true;
-  fb.mods.auth.onAuthStateChanged(fb.auth, u => {
+  return new Promise(ready => fb.mods.auth.onAuthStateChanged(fb.auth, u => {
     const wasIn = !!fb.user;
     fb.user = u;
+    ls.set(KEY.signed, u ? '1' : '0');
     if (u) {
       if (ls.get(KEY.join)) { fb.joining = true; ls.set(KEY.join, null); }
-      setSync({kind: 'busy', msg: '', email: u.email || ''}); fbListen(u.uid);
+      openRecords(u);
     } else {
       if (fb.unsub) { fb.unsub(); fb.unsub = null; }
       if (fb.wunsub) { fb.wunsub(); fb.wunsub = null; }
@@ -154,16 +189,27 @@ async function startFirebase() {
       setSync({kind: 'off', email: '', msg: wasIn && !first ? 'Signed out. Your stars are still here, saved in this browser.' : ''});
     }
     first = false;
-  });
+    ready(true);
+  }));
+}
+function startFirebase() {
+  /* '0' means this browser was signed out last time. No value means an older version saved here, so check once. */
+  const known = ls.get(KEY.signed), returning = ls.get(KEY.join);
+  if (known === '0' && !returning) { setSync({mode: 'firebase', kind: 'off', msg: ''}); return; }
+  setSync({mode: 'firebase', kind: 'busy', msg: ''});
+  const go = () => { if (known === '1') fetchStore().catch(() => {}); if (!fb.mods) loadAuth(); };
+  if (returning) go();
+  else if (window.requestIdleCallback) requestIdleCallback(go, {timeout: 2000});
+  else setTimeout(go, 300);
 }
 
 /* What the sign-in button does. */
 export function syncAction(act) {
-  if (act === 'signin' && fb.mods) fbSignIn();
+  if (act === 'signin') fbSignIn();
   else if (act === 'signout' && fb.mods) fb.mods.auth.signOut(fb.auth);
   else if (act === 'retry') {
     if (getState().sync.mode === 'claude') { location.reload(); return; }
-    if (!fb.mods) startFirebase(); else if (fb.user) { setSync({kind: 'busy', msg: ''}); fbListen(fb.user.uid); } else setSync({kind: 'off', msg: ''});
+    if (!fb.mods) loadAuth(); else if (fb.user) openRecords(fb.user); else setSync({kind: 'off', msg: ''});
   }
 }
 
